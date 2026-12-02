@@ -4,6 +4,7 @@ import { handleCreateBugBasedOnCard } from '../src/handlers/create_bug_based_on_
 import { handleCreateUserStory } from '../src/handlers/create_user_story.js'
 import { handleCreateFeature } from '../src/handlers/create_feature.js'
 import { handleCreateTask } from '../src/handlers/create_task.js'
+import { handleUpdateTask } from '../src/handlers/update_task.js'
 import { handleUpdateBug } from '../src/handlers/update_bug.js'
 import { handleUpdateUserStorySubState } from '../src/handlers/update_user_story_sub_state.js'
 import type { TpClient } from '../src/tp.js'
@@ -15,6 +16,7 @@ const mockTp = {
   createFeature: vi.fn(),
   createTask: vi.fn(),
   updateBug: vi.fn(),
+  updateTask: vi.fn(),
   updateUserStorySubState: vi.fn(),
 } as unknown as TpClient
 
@@ -212,6 +214,36 @@ describe('handleCreateTask', () => {
     await handleCreateTask(mockTp, { title: 'Do work', userStoryId: '145789', description: 'desc' })
 
     expect(mockTp.createTask).toHaveBeenCalledWith({ title: 'Do work', userStoryId: '145789', description: 'desc' })
+  })
+})
+
+describe('handleUpdateTask', () => {
+  it('returns updated task on success', async () => {
+    vi.mocked(mockTp.updateTask).mockResolvedValue({ Id: 800, Name: 'Renamed task' } as any)
+
+    const result = await handleUpdateTask(mockTp, { id: '145800', title: 'Renamed task' })
+    const parsed = JSON.parse(result.content[0].text)
+
+    expect(parsed.Id).toBe(800)
+    expect(parsed.Name).toBe('Renamed task')
+  })
+
+  it('returns failure message on error', async () => {
+    vi.mocked(mockTp.updateTask).mockResolvedValue(new Error('Simulated failure') as any)
+
+    const result = await handleUpdateTask(mockTp, { id: '145800', title: 'Renamed task' })
+
+    expect(result.content[0].text).toContain('Failed to update task id: 145800')
+    expect(result.content[0].text).toContain('Simulated failure')
+  })
+
+  it('passes all update fields to client', async () => {
+    vi.mocked(mockTp.updateTask).mockResolvedValue({ Id: 1 } as any)
+
+    const params = { id: '145800', title: 't', description: '<p>d</p>', userStoryId: '145789', entityStateId: '42', tags: 'api' }
+    await handleUpdateTask(mockTp, params)
+
+    expect(mockTp.updateTask).toHaveBeenCalledWith(params)
   })
 })
 

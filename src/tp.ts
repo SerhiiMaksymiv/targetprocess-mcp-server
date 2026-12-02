@@ -990,12 +990,13 @@ export class TpClient {
     })
   }
 
-  async deleteCard<T>({ id, type }: { id: string, type: "Bug" | "UserStory" | "Feature" | "Epic" }): Promise<TpResult<T>> {
+  async deleteCard<T>({ id, type }: { id: string, type: "Bug" | "UserStory" | "Feature" | "Epic" | "Task" }): Promise<TpResult<T>> {
     const pathSegment: Record<typeof type, string> = {
       "Bug": "bugs",
       "UserStory": "userStories",
       "Feature": "features",
       "Epic": "Epics",
+      "Task": "Tasks",
     }
 
     return this.del<T>({
@@ -1101,6 +1102,19 @@ export class TpClient {
     }) as T
   }
 
+  async getTaskWorkflows<T>(): Promise<T> {
+    return this.get<T>({
+      pathParam: ["workflow"],
+      param: {
+        "format": "json",
+        "select": `{Id,Name,Process,EntityType,EntityStates.Select({Id,Name}) as EntityStates}`,
+        "where": `(process.id=${config.tp.processId} and entityType.name="task" and parentWorkflow=null)`,
+        "take": "1",
+      },
+      apiVersion: this.v2
+    }) as T
+  }
+
   async getCardStatus<T>(cardId: string, resourceType: 'UserStory' | 'Bug' | 'Feature' = 'UserStory'): Promise<T> {
     const pathMap = { UserStory: 'userStory', Bug: 'bug', Feature: 'feature' }
     return this.get<T>({
@@ -1175,6 +1189,21 @@ export class TpClient {
     if (description) {
       task["Description"] = description
     }
+
+    return this.post<any, T>({
+      pathParam: ["Tasks"],
+      param: { "format": "json" },
+    }, task) as T
+  }
+
+  async updateTask<T>({ id, title, description, userStoryId, entityStateId, tags }: { id: string, title?: string, description?: string, userStoryId?: string, entityStateId?: string, tags?: string }): Promise<T> {
+    const task: Record<string, any> = { "Id": id }
+
+    if (title) task["Name"] = title
+    if (description) task["Description"] = description
+    if (userStoryId) task["UserStory"] = { "Id": userStoryId }
+    if (entityStateId) task["EntityState"] = { "Id": entityStateId }
+    if (tags) task["Tags"] = tags
 
     return this.post<any, T>({
       pathParam: ["Tasks"],

@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { handleGetProcesses } from '../src/handlers/get_processes.js'
 import { handleGetProcessWorkflows } from '../src/handlers/get_process_workflows.js'
 import { handleGetBugWorkflows } from '../src/handlers/get_bug_workflows.js'
+import { handleGetTaskWorkflows } from '../src/handlers/get_task_workflows.js'
 import { handleGetUserStoryWorkflows } from '../src/handlers/get_user_story_workflows.js'
 import { handleGetRelationTypes } from '../src/handlers/get_relation_types.js'
 import { handleGetVersion } from '../src/handlers/get_version.js'
@@ -11,6 +12,7 @@ const mockTp = {
   getProcesses: vi.fn(),
   getProcessWorkflows: vi.fn(),
   getBugWorkflows: vi.fn(),
+  getTaskWorkflows: vi.fn(),
   getUserStoryWorkflowsWithSubStates: vi.fn(),
   getRelationTypes: vi.fn(),
 } as unknown as TpClient
@@ -111,6 +113,48 @@ describe('handleGetBugWorkflows', () => {
     vi.mocked(mockTp.getBugWorkflows).mockResolvedValue({ next: '', items: [] } as any)
 
     const result = await handleGetBugWorkflows(mockTp)
+
+    expect(result.content[0].text).toContain('No status data found for workflows')
+  })
+})
+
+describe('handleGetTaskWorkflows', () => {
+  it('returns mapped task workflows', async () => {
+    vi.mocked(mockTp.getTaskWorkflows).mockResolvedValue({
+      next: '',
+      items: [{
+        id: 1,
+        name: 'Task Workflow',
+        process: 'Scrum',
+        entityType: 'Task',
+        entityStates: [{ id: 10, name: 'In Dev' }],
+      }],
+    } as any)
+
+    const result = await handleGetTaskWorkflows(mockTp)
+    const parsed = JSON.parse(result.content[0].text)
+
+    expect(parsed).toEqual([{
+      id: 1,
+      name: 'Task Workflow',
+      processId: 'Scrum',
+      entityType: 'Task',
+      entityStates: [{ id: 10, name: 'In Dev' }],
+    }])
+  })
+
+  it('returns failure message when null', async () => {
+    vi.mocked(mockTp.getTaskWorkflows).mockResolvedValue(new Error('Simulated failure') as any)
+
+    const result = await handleGetTaskWorkflows(mockTp)
+
+    expect(result.content[0].text).toContain('Failed to get task entity statuses')
+  })
+
+  it('returns not found message when empty', async () => {
+    vi.mocked(mockTp.getTaskWorkflows).mockResolvedValue({ next: '', items: [] } as any)
+
+    const result = await handleGetTaskWorkflows(mockTp)
 
     expect(result.content[0].text).toContain('No status data found for workflows')
   })
