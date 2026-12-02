@@ -68,6 +68,7 @@ import { handleDeleteTestCaseStepById } from "./handlers/delete_test_case_step_b
 import { handleGetProcessWorkflows } from "./handlers/get_process_workflows.js";
 import { handleGetProcesses } from "./handlers/get_processes.js";
 import { handleGetBugWorkflows } from "./handlers/get_bug_workflows.js";
+import { handleGetTaskWorkflows } from "./handlers/get_task_workflows.js";
 import { handleGetUserStoryWorkflows } from "./handlers/get_user_story_workflows.js";
 import { handleGetRelationTypes } from "./handlers/get_relation_types.js";
 import { handleGetVersion } from "./handlers/get_version.js";
@@ -1779,6 +1780,14 @@ server.registerTool(
   async () => handleGetBugWorkflows(tp))
 
 server.registerTool(
+  'get_task_workflows',
+  {
+    title: 'Get task workflows',
+    description: 'Get all Targetprocess task workflows',
+  },
+  async () => handleGetTaskWorkflows(tp))
+
+server.registerTool(
   'get_user_story_workflows',
   {
     title: 'Get User Story workflows',
@@ -1927,7 +1936,7 @@ server.registerTool(
     title: 'Update a task',
     description: `Update an existing task's content with data provided from user input.
       NOTE: pass only the fields that user wants to update.
-      CRITICAL WORKFLOW: IF the user specified a state by name (not ID), resolve it to an ID via "get_process_workflows" first and pass it as entityStateId.`,
+      CRITICAL WORKFLOW: IF the user specified a state by name (not ID), resolve it to an ID via "get_task_workflows" first and pass it as entityStateId.`,
     inputSchema: {
       id: z.string()
         .min(5)
@@ -1946,7 +1955,7 @@ server.registerTool(
         .describe('Optional User Story ID — moves the task to the specified user story'),
       entityStateId: z.string()
         .optional()
-        .describe('Optional Entity State ID — if user gave a state name, resolve it via "get_process_workflows" first'),
+        .describe('Optional Entity State ID — if user gave a state name, resolve it via "get_task_workflows" first'),
       tags: z.string()
         .optional()
         .describe('Optional comma-separated tags to apply, e.g. "backend, api"'),

@@ -54,7 +54,7 @@ Tasks
 - `get_in_progress_tasks_and_bugs` — Get all Tasks and Bugs currently in "In Progress" state assigned to a given user (userId)
 - `create_task` — Create a new task linked to a user story (title, userStoryId, optional description)
 - `update_task` — Update an existing task (id, optional title, optional description, optional userStoryId, optional entityStateId, optional tags)
-  > Resolve state name → ID via `get_process_workflows` before passing `entityStateId`
+  > Resolve state name → ID via `get_task_workflows` before passing `entityStateId`
 - `list_my_user_stories` — List User Stories assigned to the current user, optionally filtered by state (optional state, optional take, optional skip)
 - `list_my_bugs` — List Bugs assigned to the current user, optionally filtered by state (optional state, optional take, optional skip)
 
@@ -135,6 +135,7 @@ Processes & Workflows
 - `get_processes` — Get all Targetprocess processes (no params needed)
 - `get_process_workflows` — Get workflows for a specific process (processId)
 - `get_bug_workflows` — Get all bug entity states/workflows for the configured process (no params needed)
+- `get_task_workflows` — Get all task entity states/workflows for the configured process (no params needed)
 - `get_user_story_workflows` — Get all user story entity states/workflows for the configured process (no params needed)
 
 Projects

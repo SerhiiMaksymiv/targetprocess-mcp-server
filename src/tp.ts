@@ -1101,6 +1101,19 @@ export class TpClient {
     }) as T
   }
 
+  async getTaskWorkflows<T>(): Promise<T> {
+    return this.get<T>({
+      pathParam: ["workflow"],
+      param: {
+        "format": "json",
+        "select": `{Id,Name,Process,EntityType,EntityStates.Select({Id,Name}) as EntityStates}`,
+        "where": `(process.id=${config.tp.processId} and entityType.name="task" and parentWorkflow=null)`,
+        "take": "1",
+      },
+      apiVersion: this.v2
+    }) as T
+  }
+
   async getCardStatus<T>(cardId: string, resourceType: 'UserStory' | 'Bug' | 'Feature' = 'UserStory'): Promise<T> {
     const pathMap = { UserStory: 'userStory', Bug: 'bug', Feature: 'feature' }
     return this.get<T>({
