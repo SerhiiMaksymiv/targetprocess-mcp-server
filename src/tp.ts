@@ -1182,6 +1182,21 @@ export class TpClient {
     }, task) as T
   }
 
+  async updateTask<T>({ id, title, description, userStoryId, entityStateId, tags }: { id: string, title?: string, description?: string, userStoryId?: string, entityStateId?: string, tags?: string }): Promise<T> {
+    const task: Record<string, any> = { "Id": id }
+
+    if (title) task["Name"] = title
+    if (description) task["Description"] = description
+    if (userStoryId) task["UserStory"] = { "Id": userStoryId }
+    if (entityStateId) task["EntityState"] = { "Id": entityStateId }
+    if (tags) task["Tags"] = tags
+
+    return this.post<any, T>({
+      pathParam: ["Tasks"],
+      param: { "format": "json" },
+    }, task) as T
+  }
+
   async logTime<T>({
     entityId,
     entityType,
