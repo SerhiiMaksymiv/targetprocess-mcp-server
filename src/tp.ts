@@ -990,12 +990,13 @@ export class TpClient {
     })
   }
 
-  async deleteCard<T>({ id, type }: { id: string, type: "Bug" | "UserStory" | "Feature" | "Epic" }): Promise<TpResult<T>> {
+  async deleteCard<T>({ id, type }: { id: string, type: "Bug" | "UserStory" | "Feature" | "Epic" | "Task" }): Promise<TpResult<T>> {
     const pathSegment: Record<typeof type, string> = {
       "Bug": "bugs",
       "UserStory": "userStories",
       "Feature": "features",
       "Epic": "Epics",
+      "Task": "Tasks",
     }
 
     return this.del<T>({

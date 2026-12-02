@@ -41,6 +41,7 @@ import { handleUpdateEpic } from "./handlers/update_epic.js";
 import { handleGetEpicFeatures } from "./handlers/get_epic_features.js";
 import { handleCreateTask } from "./handlers/create_task.js";
 import { handleUpdateTask } from "./handlers/update_task.js";
+import { handleDeleteTask } from "./handlers/delete_task.js";
 import { handleUpdateBug } from "./handlers/update_bug.js";
 import { handleGetInProgressTasksAndBugs } from "./handlers/get_in_progress_tasks_and_bugs.js";
 import { handleListMyUserStories } from "./handlers/list_my_user_stories.js";
@@ -1963,6 +1964,19 @@ server.registerTool(
   },
   async ({ id, title, description, userStoryId, entityStateId, tags }) =>
     handleUpdateTask(tp, { id, title, description, userStoryId, entityStateId, tags })
+)
+
+server.registerTool(
+  'delete_task',
+  {
+    title: 'Delete a task',
+    description: 'Delete (remove) a Targetprocess task by its ID.',
+    inputSchema: {
+      id: z.string()
+        .describe('The task ID to delete (e.g. 148980)'),
+    },
+  },
+  async ({ id }) => handleDeleteTask(tp, { id })
 )
 
 server.registerTool(
