@@ -1,5 +1,6 @@
 import type { TpClient } from '../tp.js'
 import type * as TP from '../types.js'
+import { createFailure, createSuccess } from './tp_error.js'
 
 export async function handleCreateFeature(
   tp: TpClient,
@@ -12,18 +13,9 @@ export async function handleCreateFeature(
     teamId?: string
   },
 ) {
-  const response = await tp.createFeature<TP.Feature>(params)
+  const result = await tp.createFeature<TP.Feature>(params)
 
-  if (response instanceof Error) {
-    return {
-      content: [{
-        type: 'text' as const,
-        text: `Failed to create feature "${params.title}"\n Error: ${response.message}`
-      }],
-    }
-  }
+  if (!result.ok) return createFailure('feature', params.title, result)
 
-  return {
-    content: [{ type: 'text' as const, text: JSON.stringify(response) }],
-  }
+  return createSuccess('feature', result.data, result.recovered)
 }

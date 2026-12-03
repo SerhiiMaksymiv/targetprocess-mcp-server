@@ -1,6 +1,6 @@
 import type { TpClient } from '../tp.js'
 import type * as TP from '../types.js'
-import { tpErrorText } from './tp_error.js'
+import { createFailure, createSuccess } from './tp_error.js'
 import { validateFeatureIfGiven, withFeatureReminder } from './feature_check.js'
 
 export async function handleCreateUserStory(
@@ -21,18 +21,7 @@ export async function handleCreateUserStory(
 
   const result = await tp.createUserStory<TP.UserStory>(params)
 
-  if (!result.ok) {
-    return {
-      isError: true,
-      content: [{
-        type: 'text' as const,
-        text: `Failed to create user story "${params.title}" — Targetprocess said ${tpErrorText(result.status, result.body)}`
-      }],
-    }
-  }
-  const response = result.data
+  if (!result.ok) return createFailure('user story', params.title, result)
 
-  return withFeatureReminder(params.featureId, {
-    content: [{ type: 'text' as const, text: JSON.stringify(response) }],
-  })
+  return withFeatureReminder(params.featureId, createSuccess('user story', result.data, result.recovered))
 }

@@ -1,4 +1,5 @@
 import type { TpClient } from '../tp.js'
+import { createFailure, createSuccess } from './tp_error.js'
 
 export async function handleCreateEpic(
   tp: TpClient,
@@ -9,18 +10,9 @@ export async function handleCreateEpic(
     projectId?: string
   },
 ) {
-  const response = await tp.createEpic(params)
+  const result = await tp.createEpic(params)
 
-  if (response instanceof Error) {
-    return {
-      content: [{
-        type: 'text' as const,
-        text: `Failed to create epic "${params.title}"\n Error: ${response.message}`
-      }],
-    }
-  }
+  if (!result.ok) return createFailure('epic', params.title, result)
 
-  return {
-    content: [{ type: 'text' as const, text: JSON.stringify(response) }],
-  }
+  return createSuccess('epic', result.data, result.recovered)
 }
