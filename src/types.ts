@@ -50,9 +50,12 @@ export interface TpResponse<T> {
   Items: T[]
 }
 
+// outcomeUnknown: the request may have reached Targetprocess (timeout, connection
+// reset, unreadable response), so a write may or may not have been applied.
+// recovered: a create whose response was lost, found afterwards by lookup.
 export type TpResult<U> =
-  | { ok: true; data: U }
-  | { ok: false; status: number; body: string }
+  | { ok: true; data: U; recovered?: boolean }
+  | { ok: false; status: number; body: string; outcomeUnknown?: boolean }
 
 export interface GeneralSearchResponse {
   Next: string

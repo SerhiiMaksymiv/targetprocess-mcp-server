@@ -25,6 +25,35 @@ type TestPlanNode = {
 // Skip images bigger than this rather than ballooning the tool response.
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024
 
+// Give up on a write after this long instead of hanging until the MCP host
+// times out; the caller then gets an "outcome unknown" result.
+const REQUEST_TIMEOUT_MS = 30_000
+
+// How far TP's clock may run behind ours when matching a just-created entity.
+const CLOCK_SKEW_MS = 5 * 60 * 1000
+
+// Errors that mean the request never reached TP, so nothing was written.
+// Node's fetch reports them as TypeError("fetch failed") with the cause's code.
+const NOT_SENT_CODES = new Set([
+  "ECONNREFUSED", "ENOTFOUND", "EAI_AGAIN", "ENETUNREACH", "EHOSTUNREACH",
+  "ERR_INVALID_URL", "ERR_TLS_CERT_ALTNAME_INVALID", "CERT_HAS_EXPIRED",
+  "DEPTH_ZERO_SELF_SIGNED_CERT", "SELF_SIGNED_CERT_IN_CHAIN", "UNABLE_TO_VERIFY_LEAF_SIGNATURE",
+])
+
+function isNotSentError(error: unknown): boolean {
+  const code = (error as any)?.cause?.code ?? (error as any)?.code
+  return typeof code === "string" && NOT_SENT_CODES.has(code)
+}
+
+// TP v1 JSON dates look like "/Date(1733220000000+0200)/"; the number is UTC ms.
+function parseTpDate(value: unknown): number | null {
+  if (typeof value !== "string") return null
+  const match = /\/Date\((-?\d+)/.exec(value)
+  if (match) return Number(match[1])
+  const parsed = Date.parse(value)
+  return Number.isNaN(parsed) ? null : parsed
+}
+
 export class TpClient {
 
   private baseUrl: string = config.tp.url
@@ -133,6 +162,7 @@ export class TpClient {
         method: "POST",
         headers: this.headers,
         body: JSON.stringify(data),
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
       const text = await response.text()
       if (!response.ok) {
@@ -142,8 +172,52 @@ export class TpClient {
       return { ok: true, data: (text ? JSON.parse(text) : null) as U }
     } catch (error) {
       console.error("Error making TP request:", error);
-      return { ok: false, status: 0, body: String(error) }
+      // Anything past "could not connect" means TP may have received the
+      // request: a timeout, a dropped connection, or a 2xx we couldn't read.
+      const code = (error as any)?.cause?.code
+      return { ok: false, status: 0, body: code ? `${error} (${code})` : String(error), outcomeUnknown: !isNotSentError(error) }
     }
+  }
+
+  // POSTs a new entity. If the response is lost after the request may have
+  // reached TP, looks for an entity with the same name created since the
+  // request started, so a retry doesn't create a duplicate. TP's API has no
+  // idempotency key, so this lookup is the only way to settle the outcome.
+  private async createEntity<U>(resource: string, body: Record<string, any>): Promise<TpResult<U>> {
+    const startedAt = Date.now()
+    const result = await this.postRaw<any, U>({ pathParam: [resource], param: { "format": "json" } }, body)
+    if (result.ok || !result.outcomeUnknown) return result
+
+    const found = await this.findRecentlyCreated<U>(resource, body["Name"], body["Project"]?.["Id"], startedAt)
+    if (found) {
+      console.error(JSON.stringify({ "TP_CREATE_RECOVERED": { resource, id: (found as any).Id } }))
+      return { ok: true, data: found, recovered: true }
+    }
+    return result
+  }
+
+  // Newest entities of this type in the project, matched on exact name and a
+  // CreateDate no earlier than the request start (minus allowance for clock
+  // skew). Name is matched client-side so it never has to be quoted into a
+  // where clause. Returns null when nothing matches or the lookup fails.
+  private async findRecentlyCreated<U>(resource: string, name: string, projectId: string | undefined, since: number): Promise<U | null> {
+    const page = await this.get<TpResponse<any>>({
+      pathParam: [resource],
+      param: {
+        "format": "json",
+        ...(projectId ? { "where": `Project.Id eq ${projectId}` } : {}),
+        "orderByDesc": "CreateDate",
+        "take": 50,
+      },
+    })
+    if (!page || page instanceof Error || !Array.isArray(page.Items)) return null
+
+    const earliest = since - CLOCK_SKEW_MS
+    const match = page.Items.find((item) => {
+      const created = parseTpDate(item?.CreateDate)
+      return item?.Name === name && created !== null && created >= earliest
+    })
+    return (match as U) ?? null
   }
 
   // DELETE request that, like postRaw(), surfaces the HTTP status and raw
@@ -225,7 +299,7 @@ export class TpClient {
     return response
   }
 
-  async createBug<T>({ title, card, bugContent, origin, releaseId, projectId, teamId }: { title: string, card: { id: string, type: "UserStory" | "Bug" | "Feature" }, bugContent: string, origin?: string, releaseId?: string, projectId?: string, teamId?: string }): Promise<T> {
+  async createBug<T>({ title, card, bugContent, origin, releaseId, projectId, teamId }: { title: string, card: { id: string, type: "UserStory" | "Bug" | "Feature" }, bugContent: string, origin?: string, releaseId?: string, projectId?: string, teamId?: string }): Promise<TpResult<T>> {
     const bug = {
       "Name": title,
       "Project": {
@@ -238,8 +312,6 @@ export class TpClient {
       }],
       "Description": bugContent,
     } as any
-
-    console.error(origin)
 
     if (origin) {
       bug["customFields"] = [{
@@ -257,10 +329,7 @@ export class TpClient {
       bug["Feature"] = { "Id": card.id }
     }
 
-    return this.post<any, T>({
-      pathParam: ["bugs"],
-      param: { "format": "json" },
-    }, bug) as T
+    return this.createEntity<T>("Bugs", bug)
   }
 
   async updateUserStorySubState<T>({
@@ -364,7 +433,7 @@ export class TpClient {
     }, bug) as T
   }
 
-  async createBugOnly<T>({ title, bugContent, origin, releaseId, projectId, teamId, entityStateId, tags, teamIterationId }: BugInputSchema): Promise<T> {
+  async createBugOnly<T>({ title, bugContent, origin, releaseId, projectId, teamId, entityStateId, tags, teamIterationId }: BugInputSchema): Promise<TpResult<T>> {
     const bug: Record<string, any> = {
       "Name": title,
       "Project": {
@@ -391,10 +460,7 @@ export class TpClient {
     if (tags) bug["Tags"] = tags
     if (teamIterationId) bug["TeamIteration"] = { "Id": teamIterationId }
 
-    return this.post<any, T>({
-      pathParam: ["bugs"],
-      param: { "format": "json" },
-    }, bug) as T
+    return this.createEntity<T>("Bugs", bug)
   }
 
   async createUserStory<T>({ title, description, featureId, releaseId, projectId, teamId, tags, teamIterationId }: { title: string, description?: string, featureId?: string, releaseId?: string, projectId?: string, teamId?: string, tags?: string, teamIterationId?: string }): Promise<TpResult<T>> {
@@ -410,10 +476,7 @@ export class TpClient {
     if (tags) userStory["Tags"] = tags
     if (teamIterationId) userStory["TeamIteration"] = { "Id": teamIterationId }
 
-    return this.postRaw<any, T>({
-      pathParam: ["UserStories"],
-      param: { "format": "json" },
-    }, userStory)
+    return this.createEntity<T>("UserStories", userStory)
   }
 
   async getTeamIterations<T>({ teamId }: { teamId?: string } = {}): Promise<T> {
@@ -460,7 +523,7 @@ export class TpClient {
     }) as T
   }
 
-  async createEpic<T>({ title, description, releaseId, projectId }: { title: string, description?: string, releaseId?: string, projectId?: string }): Promise<T | null> {
+  async createEpic<T>({ title, description, releaseId, projectId }: { title: string, description?: string, releaseId?: string, projectId?: string }): Promise<TpResult<T>> {
     const epic: Record<string, any> = {
       "Name": title,
       "Project": { "Id": projectId || config.tp.projectId },
@@ -469,13 +532,10 @@ export class TpClient {
     if (description) epic["Description"] = description
     if (releaseId) epic["Release"] = { "Id": releaseId }
 
-    return this.post<any, T>({
-      pathParam: ["Epics"],
-      param: { "format": "json" },
-    }, epic)
+    return this.createEntity<T>("Epics", epic)
   }
 
-  async createFeature<T>({ title, description, epicId, releaseId, projectId, teamId }: { title: string, description?: string, epicId?: string, releaseId?: string, projectId?: string, teamId?: string }): Promise<T> {
+  async createFeature<T>({ title, description, epicId, releaseId, projectId, teamId }: { title: string, description?: string, epicId?: string, releaseId?: string, projectId?: string, teamId?: string }): Promise<TpResult<T>> {
     const feature: Record<string, any> = {
       "Name": title,
       "Project": { "Id": projectId || config.tp.projectId },
@@ -486,10 +546,7 @@ export class TpClient {
     if (epicId) feature["Epic"] = { "Id": epicId }
     if (releaseId) feature["Release"] = { "Id": releaseId }
 
-    return this.post<any, T>({
-      pathParam: ["Features"],
-      param: { "format": "json" },
-    }, feature) as T
+    return this.createEntity<T>("Features", feature)
   }
 
   async updateFeature<T>({
@@ -1175,7 +1232,7 @@ export class TpClient {
     return response
   }
 
-  async createTask<T>({ title, description, userStoryId }: { title: string, description?: string, userStoryId: string }): Promise<T> {
+  async createTask<T>({ title, description, userStoryId }: { title: string, description?: string, userStoryId: string }): Promise<TpResult<T>> {
     const task: Record<string, any> = {
       "Name": title,
       "Project": {
@@ -1190,10 +1247,7 @@ export class TpClient {
       task["Description"] = description
     }
 
-    return this.post<any, T>({
-      pathParam: ["Tasks"],
-      param: { "format": "json" },
-    }, task) as T
+    return this.createEntity<T>("Tasks", task)
   }
 
   async updateTask<T>({ id, title, description, userStoryId, entityStateId, tags }: { id: string, title?: string, description?: string, userStoryId?: string, entityStateId?: string, tags?: string }): Promise<T> {

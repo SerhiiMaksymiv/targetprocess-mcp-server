@@ -1,5 +1,6 @@
 import type { TpClient } from '../tp.js'
 import type * as TP from '../types.js'
+import { createFailure, createSuccess } from './tp_error.js'
 
 type ScenarioBlock = { name: string; steps: string[] }
 
@@ -100,18 +101,9 @@ export async function handleCreateFormattedFeature(
 
   const description = parts.join('\n')
 
-  const featureResponse = await tp.createFeature<TP.Feature>({ title, description, epicId, releaseId, projectId, teamId })
+  const result = await tp.createFeature<TP.Feature>({ title, description, epicId, releaseId, projectId, teamId })
 
-  if (featureResponse instanceof Error) {
-    return {
-      content: [{
-        type: 'text' as const,
-        text: `Failed to create formatted feature "${title}"\n Error: ${featureResponse.message}`
-      }],
-    }
-  }
+  if (!result.ok) return createFailure('feature', title, result)
 
-  return {
-    content: [{ type: 'text' as const, text: JSON.stringify(featureResponse) }],
-  }
+  return createSuccess('feature', result.data, result.recovered)
 }

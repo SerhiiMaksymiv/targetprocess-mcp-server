@@ -1,5 +1,6 @@
 import type { TpClient } from '../tp.js'
 import type * as TP from '../types.js'
+import { createFailure, createSuccess } from './tp_error.js'
 
 export async function handleCreateBug(
   tp: TpClient,
@@ -15,18 +16,9 @@ export async function handleCreateBug(
     teamIterationId?: string
   },
 ) {
-  const bugResponse = await tp.createBugOnly<TP.Bug>(params)
+  const result = await tp.createBugOnly<TP.Bug>(params)
 
-  if (bugResponse instanceof Error) {
-    return {
-      content: [{
-        type: 'text' as const,
-        text: `Failed to create bug "${params.title}"\n Error: ${bugResponse.message}`
-      }],
-    }
-  }
+  if (!result.ok) return createFailure('bug', params.title, result)
 
-  return {
-    content: [{ type: 'text' as const, text: JSON.stringify(bugResponse) }],
-  }
+  return createSuccess('bug', result.data, result.recovered)
 }
