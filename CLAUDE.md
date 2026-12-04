@@ -26,7 +26,7 @@ Four source files in `src/`:
 
 **Data flow**: MCP client (Claude) → stdio → `index.ts` tool handler → `TpClient` method → Targetprocess HTTP API → response mapped to MCP content.
 
-HTML descriptions from Targetprocess are stripped to plain text using JSDOM before returning to the caller.
+HTML descriptions from Targetprocess are converted to lightweight Markdown (`htmlNodeToMarkdown` in `src/html.ts`) before returning to the caller, so formatting such as ~~strikethrough~~, **bold**, lists, headings and line breaks is preserved.
 
 ## Environment Variables
 

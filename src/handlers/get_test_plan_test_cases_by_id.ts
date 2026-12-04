@@ -1,7 +1,7 @@
 import { JSDOM } from 'jsdom';
 import type { TpClient } from '../tp.js';
 import type * as TP from '../types.js';
-import { extractImageUrls } from '../html.js';
+import { extractImageUrls, htmlNodeToMarkdown } from '../html.js';
 import { fetchImagesAsContent } from './images.js';
 
 export async function handleGetTestPlanTestCasesById(tp: TpClient, id: string) {
@@ -30,7 +30,7 @@ export async function handleGetTestPlanTestCasesById(tp: TpClient, id: string) {
     if (item.Description) {
       try {
         const dom = new JSDOM(`<html><body><div id="content">${item.Description}</div></body></html>`);
-        description = dom.window.document.getElementById('content')?.textContent || '';
+        description = htmlNodeToMarkdown(dom.window.document.getElementById('content')) || '';
       }
       catch (error) {
         console.error('Error parsing test case description:', error);

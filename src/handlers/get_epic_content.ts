@@ -1,4 +1,5 @@
 import { JSDOM } from 'jsdom'
+import { htmlNodeToMarkdown } from '../html.js'
 import type { TpClient } from '../tp.js'
 import type * as TP from '../types.js'
 import { collectCardImages } from './images.js'
@@ -32,7 +33,7 @@ export async function handleGetEpicContent(tp: TpClient, id: string) {
   if (description) {
     try {
       const dom = new JSDOM(`<html><body><div id="content">${description}</div></body></html>`)
-      const text = dom.window.document.getElementById('content')?.textContent
+      const text = htmlNodeToMarkdown(dom.window.document.getElementById('content'))
       if (text) result.description = text
     } catch (error) {
       console.error('Error parsing epic description:', error)

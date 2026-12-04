@@ -36,7 +36,7 @@ describe('handleGetTestPlanById', () => {
 
     expect(parsed.id).toBe(145789)
     expect(parsed.name).toBe('Login Test Plan')
-    expect(parsed.description).toBe('Covers login flows')
+    expect(parsed.description).toBe('Covers **login** flows')
     expect(parsed.entityState).toBe('Open')
     expect(parsed.linkedUserStory).toBe('US Login')
   })
