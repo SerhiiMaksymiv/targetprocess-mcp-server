@@ -1,4 +1,5 @@
 import { JSDOM } from 'jsdom'
+import { htmlNodeToMarkdown } from '../html.js'
 import type { TpClient } from '../tp.js'
 import type * as TP from '../types.js'
 import { collectCardImages } from './images.js'
@@ -39,7 +40,7 @@ export async function handleGetUserStoryContent(tp: TpClient, id: string) {
 
   try {
     const dom = new JSDOM(`<html><body><div id="content">${description}</div></body></html>`)
-    const descriptionText = dom.window.document.getElementById('content')?.textContent
+    const descriptionText = htmlNodeToMarkdown(dom.window.document.getElementById('content'))
     if (descriptionText) {
       result.description = descriptionText
     }

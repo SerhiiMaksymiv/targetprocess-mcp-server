@@ -1,7 +1,7 @@
 import { JSDOM } from 'jsdom'
 import type { TpClient } from '../tp.js'
 import type * as TP from '../types.js'
-import { extractImageUrls } from '../html.js'
+import { extractImageUrls, htmlNodeToMarkdown } from '../html.js'
 import { fetchImagesAsContent } from './images.js'
 
 export async function handleGetBugComments(tp: TpClient, id: string, results?: number) {
@@ -31,7 +31,7 @@ export async function handleGetBugComments(tp: TpClient, id: string, results?: n
 
     const parsedItems = items.map((item, index) => {
       const dom = new JSDOM(`<html><body><div id="content">${item.Description}</div></body></html>`)
-      const descriptionText = dom.window.document.getElementById('content')?.textContent
+      const descriptionText = htmlNodeToMarkdown(dom.window.document.getElementById('content'))
       return {
         id: item.Id,
         description: descriptionText,

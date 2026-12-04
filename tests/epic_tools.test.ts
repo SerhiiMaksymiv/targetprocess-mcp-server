@@ -57,7 +57,7 @@ describe('handleGetEpicContent', () => {
 
     expect(parsed.id).toBe(148813)
     expect(parsed.name).toBe('Epic A')
-    expect(parsed.description).toBe('Some details')
+    expect(parsed.description).toBe('Some **details**')
     expect(parsed.entityState).toBe('Open')
   })
 
