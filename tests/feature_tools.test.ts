@@ -35,7 +35,7 @@ describe('handleGetFeatureContent', () => {
 
     expect(parsed.id).toBe(145636)
     expect(parsed.name).toBe('Feature A')
-    expect(parsed.description).toBe('Some details')
+    expect(parsed.description).toBe('Some **details**')
     expect(parsed.entityState).toBe('Open')
   })
 

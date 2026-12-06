@@ -3,6 +3,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { JSDOM } from "jsdom";
+import { htmlNodeToMarkdown } from "./html.js";
 import { createRequire } from "module";
 
 import { TpClient } from "./tp.js";
@@ -271,7 +272,7 @@ server.registerTool('search_tp_cards', {
 
     const parsedItems = items.map((item) => {
       const dom = new JSDOM(`<html><body><div id="content">${item.Description}</div></body></html>`)
-      const descriptionText = dom.window.document.getElementById('content')?.textContent
+      const descriptionText = htmlNodeToMarkdown(dom.window.document.getElementById('content'))
       return {
         title: item.Name,
         id: item.Id,
@@ -1668,7 +1669,7 @@ server.registerTool(
     let description = ''
     try {
       const dom = new JSDOM(`<html><body><div id="content">${card.Description}</div></body></html>`)
-      description = dom.window.document.getElementById('content')?.textContent || ''
+      description = htmlNodeToMarkdown(dom.window.document.getElementById('content')) || ''
     } catch (error) {
       console.error("Error parsing card description:", error)
     }

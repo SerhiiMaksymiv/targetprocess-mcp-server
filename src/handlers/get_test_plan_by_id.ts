@@ -1,4 +1,5 @@
 import { JSDOM } from 'jsdom';
+import { htmlNodeToMarkdown } from '../html.js'
 import type { TpClient } from '../tp.js'
 import type * as TP from '../types.js'
 import { collectCardImages } from './images.js'
@@ -17,7 +18,7 @@ export async function handleGetTestPlanById(tp: TpClient, id: string) {
   if (testPlan.Description) {
     try {
       const dom = new JSDOM(`<html><body><div id="content">${testPlan.Description}</div></body></html>`);
-      description = dom.window.document.getElementById('content')?.textContent || '';
+      description = htmlNodeToMarkdown(dom.window.document.getElementById('content')) || '';
     }
     catch (error) {
       console.error('Error parsing test plan description:', error);
