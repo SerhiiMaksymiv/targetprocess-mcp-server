@@ -225,7 +225,7 @@ export class TpClient {
     return response
   }
 
-  async createBug<T>({ title, card, bugContent, origin, releaseId, projectId, teamId }: { title: string, card: { id: string, type: "UserStory" | "Bug" | "Feature" }, bugContent: string, origin?: string, releaseId?: string, projectId?: string, teamId?: string }): Promise<T> {
+  async createBug<T>({ title, card, bugContent, origin, releaseId, projectId, teamId }: { title: string, card: { id: string, type: "UserStory" | "Bug" | "Feature" }, bugContent: string, origin?: string, releaseId?: string, projectId?: string, teamId?: string }): Promise<TpResult<T>> {
     const bug = {
       "Name": title,
       "Project": {
@@ -238,8 +238,6 @@ export class TpClient {
       }],
       "Description": bugContent,
     } as any
-
-    console.error(origin)
 
     if (origin) {
       bug["customFields"] = [{
@@ -257,10 +255,10 @@ export class TpClient {
       bug["Feature"] = { "Id": card.id }
     }
 
-    return this.post<any, T>({
+    return this.postRaw<any, T>({
       pathParam: ["bugs"],
       param: { "format": "json" },
-    }, bug) as T
+    }, bug)
   }
 
   async updateUserStorySubState<T>({
@@ -364,7 +362,7 @@ export class TpClient {
     }, bug) as T
   }
 
-  async createBugOnly<T>({ title, bugContent, origin, releaseId, projectId, teamId, entityStateId, tags, teamIterationId }: BugInputSchema): Promise<T> {
+  async createBugOnly<T>({ title, bugContent, origin, releaseId, projectId, teamId, entityStateId, tags, teamIterationId }: BugInputSchema): Promise<TpResult<T>> {
     const bug: Record<string, any> = {
       "Name": title,
       "Project": {
@@ -391,10 +389,10 @@ export class TpClient {
     if (tags) bug["Tags"] = tags
     if (teamIterationId) bug["TeamIteration"] = { "Id": teamIterationId }
 
-    return this.post<any, T>({
+    return this.postRaw<any, T>({
       pathParam: ["bugs"],
       param: { "format": "json" },
-    }, bug) as T
+    }, bug)
   }
 
   async createUserStory<T>({ title, description, featureId, releaseId, projectId, teamId, tags, teamIterationId }: { title: string, description?: string, featureId?: string, releaseId?: string, projectId?: string, teamId?: string, tags?: string, teamIterationId?: string }): Promise<TpResult<T>> {

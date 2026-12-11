@@ -1,5 +1,6 @@
 import type { TpClient } from '../tp.js'
 import type * as TP from '../types.js'
+import { tpErrorText } from './tp_error.js'
 
 export async function handleCreateBugBasedOnCard(
   tp: TpClient,
@@ -13,18 +14,19 @@ export async function handleCreateBugBasedOnCard(
     teamId?: string
   },
 ) {
-  const bugResponse = await tp.createBug<TP.Bug>(params)
+  const result = await tp.createBug<TP.Bug>(params)
 
-  if (bugResponse instanceof Error) {
+  if (!result.ok) {
     return {
+      isError: true,
       content: [{
         type: 'text' as const,
-        text: `Failed to create bug "${params.title}"\n Error: ${bugResponse.message}`
+        text: `Failed to create bug "${params.title}" — Targetprocess said ${tpErrorText(result.status, result.body)}`
       }],
     }
   }
 
   return {
-    content: [{ type: 'text' as const, text: JSON.stringify(bugResponse) }],
+    content: [{ type: 'text' as const, text: JSON.stringify(result.data) }],
   }
 }
