@@ -19,6 +19,13 @@ import {
 export const SEARCH_ENTITY_TYPES = ["UserStories", "Bugs", "Features", "Epics", "Generals"] as const
 export type SearchEntityType = typeof SEARCH_ENTITY_TYPES[number]
 
+// Escape a value for a single-quoted string literal in a TP v1 `where` clause.
+// TP uses backslash escapes; an unescaped apostrophe silently ends the literal
+// (e.g. "don't" would search for "don").
+export function escapeWhereValue(value: string): string {
+  return value.replace(/\\/g, "\\\\").replace(/'/g, "\\'")
+}
+
 type TestPlanNode = {
   id: string
   numericId: number
@@ -701,7 +708,7 @@ export class TpClient {
       param: {
         "format": "json",
         "take": "25",
-        "where": `Name contains '${text}'`,
+        "where": `Name contains '${escapeWhereValue(text)}'`,
         "include": "[Name, Description, Id]"
       },
     }) as T
@@ -713,7 +720,7 @@ export class TpClient {
       param: {
         // No EntityState filter: Generals have no EntityState (TP answers 400),
         // and limiting to 'Done' hid every open card found by description.
-        "where": `Description contains '${text}'`,
+        "where": `Description contains '${escapeWhereValue(text)}'`,
         "format": "json",
         "take": "100",
         "include": "[Name, Description, Id]"
