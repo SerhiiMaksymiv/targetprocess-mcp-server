@@ -16,6 +16,9 @@ import {
   TestCase
 } from "./types.js";
 
+export const SEARCH_ENTITY_TYPES = ["UserStories", "Bugs", "Features", "Epics", "Generals"] as const
+export type SearchEntityType = typeof SEARCH_ENTITY_TYPES[number]
+
 type TestPlanNode = {
   id: string
   numericId: number
@@ -692,7 +695,7 @@ export class TpClient {
     return response
   }
 
-  async searchContainsNameText<T>({ text, entityType }: { text: string, entityType: "Generals" | "UserStories" | "Bugs" | "Features" }): Promise<T> {
+  async searchContainsNameText<T>({ text, entityType }: { text: string, entityType: SearchEntityType }): Promise<T> {
     return this.get<T>({
       pathParam: [entityType],
       param: {
@@ -704,13 +707,16 @@ export class TpClient {
     }) as T
   }
 
-  async searchContainsDescriptionText<T>({ text, entityType }: { text: string, entityType: "Generals" | "UserStories" | "Bugs" | "Features" }): Promise<T> {
+  async searchContainsDescriptionText<T>({ text, entityType }: { text: string, entityType: SearchEntityType }): Promise<T> {
     return this.get<T>({
       pathParam: [entityType],
       param: {
-        "where": `Description contains '${text}' and EntityState.Name eq 'Done'`,
+        // No EntityState filter: Generals have no EntityState (TP answers 400),
+        // and limiting to 'Done' hid every open card found by description.
+        "where": `Description contains '${text}'`,
         "format": "json",
         "take": "100",
+        "include": "[Name, Description, Id]"
       },
     }) as T
   }
