@@ -6,7 +6,7 @@ import { JSDOM } from "jsdom";
 import { htmlNodeToMarkdown } from "./html.js";
 import { createRequire } from "module";
 
-import { TpClient } from "./tp.js";
+import { TpClient, SEARCH_ENTITY_TYPES } from "./tp.js";
 import * as TP from "./types.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { config } from "./config.js";
@@ -232,46 +232,56 @@ server.registerTool(
 );
 
 server.registerTool('search_tp_cards', {
-  title: 'Search TP cards by keyword or phrase in description',
-  description: `Searches TP cards (UserStories or Bugs) by keyword or phrase or partial keyphrase in Card Description e.g. "Text Element", "Font field"
+  title: 'Search TP cards by keyword or phrase in name or description',
+  description: `Searches TP cards (UserStories, Bugs, Features, Epics or Generals) by keyword or phrase or partial keyphrase in Card Name or Description e.g. "Text Element", "Font field"
     NOTE: after results are returned, try analyze and filter results by most relevant to what user is looking for in the description text
-    FALLBACK: if no results are found, try spliting phrase by spaces and searching for each word and with "Generals" entity type`,
+    FALLBACK: if no results are found, try spliting phrase by spaces and searching for each word and with "Generals" entity type (searches all card types)`,
   inputSchema: {
     keyword: z.string()
-      .describe('Keyword or partial name or keyphrase to search for in description'),
-    entityType: z.enum(["UserStories", "Bugs", "Generals"])
+      .describe('Keyword or partial name or keyphrase to search for in name or description'),
+    entityType: z.enum(SEARCH_ENTITY_TYPES)
       .default("UserStories")
       .optional()
-      .describe('Type of TP entity to search — UserStories or Bugs (default: UserStories)'),
+      .describe('Type of TP entity to search — UserStories, Bugs, Features, Epics or Generals (all card types). Default: UserStories'),
   },
 },
   async ({ keyword, entityType = "UserStories" }) => {
-    const results = await Promise.all<TP.TpResponse<TP.General>>([
-      tp.searchContainsNameText<TP.TpResponse<TP.UserStory>>({ text: keyword, entityType }),
+    const responses = await Promise.all([
+      tp.searchContainsNameText<TP.TpResponse<TP.General>>({ text: keyword, entityType }),
       tp.searchContainsDescriptionText<TP.TpResponse<TP.General>>({ text: keyword, entityType })
     ])
-    if (!results) {
-      return {
-        content: [{
-          type: 'text',
-          text: `Failed to search for keyword: "${keyword}"\n JSON: ${JSON.stringify(results, null, 2)}`
-        }],
-      }
-    }
 
-    const items = results.map((item: TP.TpResponse<TP.General>) => item.Items).flat()
+    // TpClient.get() returns the Error object instead of throwing on failure,
+    // so check each response shape before reading Items.
+    const errors: string[] = []
+    const items: TP.General[] = []
+    const seen = new Set<number>()
+    responses.forEach((res, i) => {
+      const label = i === 0 ? 'name' : 'description'
+      if (!res || !Array.isArray(res.Items)) {
+        const message = res instanceof Error ? res.message : JSON.stringify(res)
+        errors.push(`${label} search failed: ${message}`)
+        return
+      }
+      for (const item of res.Items) {
+        if (!item || seen.has(item.Id)) continue
+        seen.add(item.Id)
+        items.push(item)
+      }
+    })
 
     if (items.length == 0) {
+      const reason = errors.length
+        ? `Search failed for keyword: "${keyword}" (${entityType})\n${errors.join('\n')}`
+        : `No ${entityType} found by keyword: "${keyword}"`
       return {
-        content: [{
-          type: 'text',
-          text: `Failed to find card by keyword: "${keyword}"\n JSON: ${JSON.stringify(results, null, 2)}`
-        }],
+        content: [{ type: 'text', text: reason }],
+        isError: errors.length === responses.length,
       }
     }
 
     const parsedItems = items.map((item) => {
-      const dom = new JSDOM(`<html><body><div id="content">${item.Description}</div></body></html>`)
+      const dom = new JSDOM(`<html><body><div id="content">${item.Description ?? ''}</div></body></html>`)
       const descriptionText = htmlNodeToMarkdown(dom.window.document.getElementById('content'))
       return {
         title: item.Name,
@@ -281,11 +291,12 @@ server.registerTool('search_tp_cards', {
       }
     })
 
+    const text = errors.length
+      ? JSON.stringify({ results: parsedItems, warnings: errors })
+      : JSON.stringify(parsedItems)
+
     return {
-      content: [{
-        type: 'text',
-        text: JSON.stringify(parsedItems)
-      }],
+      content: [{ type: 'text', text }],
     };
   }
 )
