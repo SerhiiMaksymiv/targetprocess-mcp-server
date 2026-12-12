@@ -745,7 +745,7 @@ export class TpClient {
       param: {
         "format": "json",
         "take": results,
-        "where": `Release.Name eq '${name}'`,
+        "where": `Release.Name eq '${escapeWhereValue(name)}'`,
         "include": includeFilter,
       }
     }) as T
@@ -758,7 +758,7 @@ export class TpClient {
       param: {
         "format": "json",
         "take": results,
-        "where": `Release.Name eq '${name}' and EntityState.Name ne 'Closed' and EntityState.Name ne 'Done' and EntityState.Name ne 'Passed Dev01  QA' and EntityState.Name ne 'Ready to Deploy to prod'`,
+        "where": `Release.Name eq '${escapeWhereValue(name)}' and EntityState.Name ne 'Closed' and EntityState.Name ne 'Done' and EntityState.Name ne 'Passed Dev01  QA' and EntityState.Name ne 'Ready to Deploy to prod'`,
         "include": includeFilter,
       }
     }) as T
@@ -771,7 +771,7 @@ export class TpClient {
       param: {
         "format": "json",
         "take": results,
-        "where": `Release.Name eq '${name}' and EntityState.Name ne 'Closed' and EntityState.Name ne 'Done' and EntityState.Name ne 'Passed Dev01  QA' and EntityState.Name ne 'Ready to Deploy to prod'`,
+        "where": `Release.Name eq '${escapeWhereValue(name)}' and EntityState.Name ne 'Closed' and EntityState.Name ne 'Done' and EntityState.Name ne 'Passed Dev01  QA' and EntityState.Name ne 'Ready to Deploy to prod'`,
         "include": includeFilter,
       }
     }) as T
@@ -784,7 +784,7 @@ export class TpClient {
       param: {
         "format": "json",
         "take": results,
-        "where": `Release.Name eq '${name}'`,
+        "where": `Release.Name eq '${escapeWhereValue(name)}'`,
         "include": includeFilter,
       }
     }) as T
@@ -797,7 +797,7 @@ export class TpClient {
       param: {
         "format": "json",
         "take": results,
-        "where": `Release.Name eq '${name}'`,
+        "where": `Release.Name eq '${escapeWhereValue(name)}'`,
         "include": includeFilter,
       }
     }) as T
@@ -1301,7 +1301,7 @@ export class TpClient {
 
   async getMyUserStories<T>({ state, take = 25, skip = 0 }: { state?: string, take?: number, skip?: number }): Promise<T> {
     const whereParts = [`AssignedUser.Id eq ${config.tp.ownerId}`]
-    if (state) whereParts.push(`EntityState.Name contains '${state}'`)
+    if (state) whereParts.push(`EntityState.Name contains '${escapeWhereValue(state)}'`)
 
     return this.get<T>({
       pathParam: ["UserStories"],
@@ -1318,7 +1318,7 @@ export class TpClient {
 
   async getMyBugs<T>({ state, take = 25, skip = 0 }: { state?: string, take?: number, skip?: number }): Promise<T> {
     const whereParts = [`AssignedUser.Id eq ${config.tp.ownerId}`]
-    if (state) whereParts.push(`EntityState.Name contains '${state}'`)
+    if (state) whereParts.push(`EntityState.Name contains '${escapeWhereValue(state)}'`)
 
     return this.get<T>({
       pathParam: ["Bugs"],
