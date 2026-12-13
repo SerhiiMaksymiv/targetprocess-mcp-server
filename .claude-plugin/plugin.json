@@ -1,7 +1,7 @@
 {
   "name": "targetprocess-mcp",
   "displayName": "Targetprocess",
-  "version": "2.8.8",
+  "version": "2.8.9",
   "description": "MCP server connecting Claude to Targetprocess REST API",
   "author": {
     "name": "Serhii Maksymiv"
