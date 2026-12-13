@@ -13,6 +13,8 @@ export async function handleUpdateBug(
     entityStateId?: string
     tags?: string
     teamIterationId?: string
+    priorityId?: string
+    severityId?: string
   },
 ) {
   const bugResponse = await tp.updateBug<any>(params)

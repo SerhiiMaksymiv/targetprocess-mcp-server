@@ -591,10 +591,16 @@ server.registerTool(
       teamIterationId: z.string()
         .optional()
         .describe('Optional Team Iteration (sprint) ID — resolve it via "get_team_iterations" first'),
+      priorityId: z.string()
+        .optional()
+        .describe('Optional Priority ID (shown as Business Value in the TP UI) — call "get_priorities" and use an ID whose EntityType is Bug'),
+      severityId: z.string()
+        .optional()
+        .describe('Optional Severity ID (e.g. Blocking, Critical, Normal, Small, Enhancement) — IDs are instance-specific'),
     },
   },
-  async ({ id, title, bugContent, origin, releaseId, projectId, teamId, entityStateId, tags, teamIterationId }) =>
-    handleUpdateBug(tp, { id, title, bugContent, origin, releaseId, projectId, teamId, entityStateId, tags, teamIterationId })
+  async ({ id, title, bugContent, origin, releaseId, projectId, teamId, entityStateId, tags, teamIterationId, priorityId, severityId }) =>
+    handleUpdateBug(tp, { id, title, bugContent, origin, releaseId, projectId, teamId, entityStateId, tags, teamIterationId, priorityId, severityId })
 )
 
 server.registerTool(
