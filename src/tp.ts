@@ -14,7 +14,8 @@ import {
   RoleAssignment,
   TestPlan,
   TestCase,
-  TpRequest
+  TpRequest,
+  ProcessSelector
 } from "./types.js";
 
 export const SEARCH_ENTITY_TYPES = ["UserStories", "Bugs", "Features", "Epics", "Requests", "Generals"] as const
@@ -1140,52 +1141,94 @@ export class TpClient {
     }) as T
   }
 
-  async getUserStoryWorkflows<T>(): Promise<T> {
+  // States belong to a process, and every project uses one process. Which process applies is resolved in this order:
+  //   1. processId   - given explicitly
+  //   2. cardId      - the process of the project that card (user story, bug, task, request, ...) belongs to
+  //   3. projectId   - the process of that project
+  //   4. TP_PROCESS_ID from the environment (optional, there is no built-in default)
+  async resolveProcessId({ processId, projectId, cardId }: ProcessSelector = {}): Promise<{ ok: true, id: string } | { ok: false, error: string }> {
+    if (processId) return { ok: true, id: String(processId) }
+
+    if (cardId || projectId) {
+      const lookup = cardId
+        ? await this.get<{ Project?: { Process?: { Id: number } } }>({
+          pathParam: ["Generals", cardId],
+          param: { "format": "json", "include": "[Project[Process[Id]]]" },
+        })
+        : await this.get<{ Process?: { Id: number } }>({
+          pathParam: ["Projects", projectId as string],
+          param: { "format": "json", "include": "[Process[Id]]" },
+        })
+
+      if (lookup === null || lookup instanceof Error) {
+        return { ok: false, error: `Could not look up the process of ${cardId ? `card ${cardId}` : `project ${projectId}`}${lookup instanceof Error ? `: ${lookup.message}` : ''}` }
+      }
+      const id = cardId
+        ? (lookup as { Project?: { Process?: { Id: number } } }).Project?.Process?.Id
+        : (lookup as { Process?: { Id: number } }).Process?.Id
+      if (!id) return { ok: false, error: `Could not determine the process of ${cardId ? `card ${cardId}` : `project ${projectId}`}` }
+      return { ok: true, id: String(id) }
+    }
+
+    if (config.tp.processId) return { ok: true, id: config.tp.processId }
+
+    return { ok: false, error: 'Cannot tell which process to use. Pass processId, projectId or cardId, or set TP_PROCESS_ID (see get_processes)' }
+  }
+
+  async getUserStoryWorkflows<T>(selector?: ProcessSelector): Promise<T> {
+    const process = await this.resolveProcessId(selector)
+    if (!process.ok) return new Error(process.error) as T
     return this.get<T>({
       pathParam: ["workflow"],
       param: {
         "format": "json",
         "select": `{Id,Name,Process,EntityType,EntityStates.Select({Id,Name}) as EntityStates}`,
-        "where": `(process.id=${config.tp.processId} and entityType.name="userStory" and parentWorkflow=null)`,
+        "where": `(process.id=${Number(process.id)} and entityType.name="userStory" and parentWorkflow=null)`,
         "take": "1",
       },
       apiVersion: this.v2
     }) as T
   }
 
-  async getUserStoryWorkflowsWithSubStates<T>(): Promise<T> {
+  async getUserStoryWorkflowsWithSubStates<T>(selector?: ProcessSelector): Promise<T> {
+    const process = await this.resolveProcessId(selector)
+    if (!process.ok) return new Error(process.error) as T
     return this.get<T>({
       pathParam: ["EntityState"],
       param: {
         "format": "json",
         "select": `{id,name,isInitial,isFinal,isDefaultFinal,isPlanned,workflow:{workflow.id,process:{workflow.process.id}},entityType:{entityType.name},subEntityStates:subEntityStates.Select({id,name,entityType:{entityType.name},isInitial,isFinal,isDefaultFinal,isPlanned})}`,
-        "where": `(parentEntityState==null and workflow.process.id in [${config.tp.processId}])`,
+        "where": `(parentEntityState==null and workflow.process.id in [${Number(process.id)}])`,
         "take": "1000",
       },
       apiVersion: this.v2
     }) as T
   }
 
-  async getBugWorkflows<T>(): Promise<T> {
+  async getBugWorkflows<T>(selector?: ProcessSelector): Promise<T> {
+    const process = await this.resolveProcessId(selector)
+    if (!process.ok) return new Error(process.error) as T
     return this.get<T>({
       pathParam: ["workflow"],
       param: {
         "format": "json",
         "select": `{Id,Name,Process,EntityType,EntityStates.Select({Id,Name}) as EntityStates}`,
-        "where": `(process.id=${config.tp.processId} and entityType.name="bug" and parentWorkflow=null)`,
+        "where": `(process.id=${Number(process.id)} and entityType.name="bug" and parentWorkflow=null)`,
         "take": "1",
       },
       apiVersion: this.v2
     }) as T
   }
 
-  async getTaskWorkflows<T>(): Promise<T> {
+  async getTaskWorkflows<T>(selector?: ProcessSelector): Promise<T> {
+    const process = await this.resolveProcessId(selector)
+    if (!process.ok) return new Error(process.error) as T
     return this.get<T>({
       pathParam: ["workflow"],
       param: {
         "format": "json",
         "select": `{Id,Name,Process,EntityType,EntityStates.Select({Id,Name}) as EntityStates}`,
-        "where": `(process.id=${config.tp.processId} and entityType.name="task" and parentWorkflow=null)`,
+        "where": `(process.id=${Number(process.id)} and entityType.name="task" and parentWorkflow=null)`,
         "take": "1",
       },
       apiVersion: this.v2

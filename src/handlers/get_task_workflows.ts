@@ -1,8 +1,8 @@
 import type { TpClient } from '../tp.js'
 import type * as TP from '../types.js'
 
-export async function handleGetTaskWorkflows(tp: TpClient) {
-  const response = await tp.getTaskWorkflows<TP.TpResponseV2<TP.WorkflowV2>>()
+export async function handleGetTaskWorkflows(tp: TpClient, selector?: TP.ProcessSelector) {
+  const response = await tp.getTaskWorkflows<TP.TpResponseV2<TP.WorkflowV2>>(selector)
 
   if (response instanceof Error) {
     return {
