@@ -20,6 +20,8 @@ import { handleGetCommitMessage } from "./handlers/get_commit_message.js";
 import { handleGetRequests } from "./handlers/get_requests.js";
 import { handleGetRequestContent } from "./handlers/get_request_content.js";
 import { handleGetRequestComments } from "./handlers/get_request_comments.js";
+import { handleCreateRequest } from "./handlers/create_request.js";
+import { handleUpdateRequest } from "./handlers/update_request.js";
 import { handleGetReleaseUserStories } from "./handlers/get_release_user_stories.js";
 import { handleGetReleaseBugs } from "./handlers/get_release_bugs.js";
 import { handleGetReleaseFeatures } from "./handlers/get_release_features.js";
@@ -199,6 +201,59 @@ server.registerTool(
     annotations: { readOnlyHint: true },
   },
   async ({ id, results }) => handleGetRequestComments(tp, id, results)
+);
+
+server.registerTool(
+  'create_request',
+  {
+    title: 'Create TP request',
+    description: `Create a Targetprocess Request. The request starts in the initial state of the project's process.`,
+    inputSchema: {
+      title: z.string()
+        .min(1)
+        .max(250)
+        .describe('Request title'),
+      description: z.string()
+        .optional()
+        .describe('Optional description (when provided, format as HTML)'),
+      projectId: z.string()
+        .trim()
+        .regex(/^[1-9]\d*$/, 'Project ID must be a positive integer')
+        .optional()
+        .describe('Project ID. Defaults to TP_PROJECT_ID'),
+    },
+  },
+  async ({ title, description, projectId }) =>
+    handleCreateRequest(tp, { title, description, projectId })
+);
+
+server.registerTool(
+  'update_request',
+  {
+    title: 'Update TP request',
+    description: `Update a Targetprocess Request; pass only the fields to change.`,
+    inputSchema: {
+      id: z.string()
+        .min(5)
+        .max(9)
+        .describe('Request ID (e.g. 12345)'),
+      title: z.string()
+        .min(1)
+        .max(250)
+        .optional()
+        .describe('New title'),
+      description: z.string()
+        .optional()
+        .describe('New description (replaces the old one; format as HTML)'),
+      projectId: z.string()
+        .trim()
+        .regex(/^[1-9]\d*$/, 'Project ID must be a positive integer')
+        .optional()
+        .describe('Move the request to this project'),
+    },
+  },
+  async ({ id, title, description, projectId }) =>
+    handleUpdateRequest(tp, { id, title, description, projectId })
 );
 
 server.registerTool(

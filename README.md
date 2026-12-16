@@ -37,6 +37,8 @@ Releases
 - `get_requests` — List Requests, newest first (optional name = exact title, optional state = state name such as New or Closed, optional createdFrom = YYYY-MM-DD inclusive, optional withDescription, optional maxResults, default 200). Read-only
 - `get_request_content` — Get one Request by id: title, description (Markdown), state, project, creation date, requesters. Read-only
 - `get_request_comments` — Get the comments of a Request (id, optional results). Read-only
+- `create_request` — Create a Request (title, optional description, optional projectId; defaults to `TP_PROJECT_ID`)
+- `update_request` — Update a Request; pass only the fields to change (id, optional title, description, projectId)
 - `get_release_bugs` — Get bugs for a release (name, optional results)
 - `get_release_features` — Get features for a release (name, optional results)
 - `get_release_user_stories` — Get user stories for a release (name, optional results)
@@ -314,6 +316,7 @@ npx vitest            # watch mode
 | `delete_card.test.ts` | `delete_card` |
 | `get_requests.test.ts` | `get_requests` |
 | `request_tools.test.ts` | `get_request_content`, `get_request_comments`, Request support in `search_tp_cards` and `get_card_current_status` |
+| `request_write_tools.test.ts` | `create_request`, `update_request` |
 | `delete_task.test.ts` | `delete_task` |
 | `epic_tools.test.ts` | `create_epic`, `get_epic_content`, `update_epic`, `get_epic_features` |
 | `test_plan_tools.test.ts` | `get_test_plan_by_id`, `get_test_plan_test_cases_by_id`, `get_test_plan_test_cases_with_steps_by_id` |

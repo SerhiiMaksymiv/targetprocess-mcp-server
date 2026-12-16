@@ -802,6 +802,31 @@ export class TpClient {
     }) as T
   }
 
+  async createRequest<T>({ title, description, projectId }: { title: string, description?: string, projectId?: string }): Promise<TpResult<T>> {
+    const request: Record<string, any> = {
+      "Name": title,
+      "Project": { "Id": projectId || config.tp.projectId },
+    }
+    if (description) request["Description"] = description
+
+    return this.postRaw<any, T>({
+      pathParam: ["Requests"],
+      param: { "format": "json" },
+    }, request)
+  }
+
+  async updateRequest<T>({ id, title, description, projectId }: { id: string, title?: string, description?: string, projectId?: string }): Promise<TpResult<T>> {
+    const request: Record<string, any> = { "Id": id }
+    if (title) request["Name"] = title
+    if (description) request["Description"] = description
+    if (projectId) request["Project"] = { "Id": projectId }
+
+    return this.postRaw<any, T>({
+      pathParam: ["Requests"],
+      param: { "format": "json" },
+    }, request)
+  }
+
   async getReleaseUserStories<T>({ name, results = 100, withDescription = false }: { name: string, results?: number, withDescription?: boolean }): Promise<T> {
     const includeFilter = withDescription ? "[Name, Description, Id]" : "[Name, Id]"
     return this.get<T>({
