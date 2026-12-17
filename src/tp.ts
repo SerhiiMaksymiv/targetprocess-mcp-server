@@ -638,16 +638,18 @@ export class TpClient {
     }, commentData) as T
   }
 
-  async addComment<T>(userStoryId: string, comment: string): Promise<T> {
-    const commentData = {
+  // Works for any card type (user story, bug, feature, epic, request, ...), since a comment only needs the card id.
+  // Without TP_OWNER_ID the comment is posted as the user that owns the access token.
+  // isPrivate is only sent when given, so omitting it keeps the Targetprocess default.
+  async addComment<T>(cardId: string, comment: string, isPrivate?: boolean): Promise<T> {
+    const commentData: Record<string, any> = {
       description: comment,
-      owner: {
-        id: config.tp.ownerId
-      },
       general: {
-        id: userStoryId,
+        id: cardId,
       },
     }
+    if (config.tp.ownerId) commentData["owner"] = { id: config.tp.ownerId }
+    if (isPrivate !== undefined) commentData["isPrivate"] = isPrivate
 
     return this.post<any, T>({
       pathParam: ["comments"],

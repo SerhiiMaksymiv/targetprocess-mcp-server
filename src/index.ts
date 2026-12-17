@@ -533,18 +533,21 @@ server.registerTool(
 server.registerTool(
   'add_comment',
   {
-    title: 'Adds provided content to TP card (user story) as a comment',
-    description: `Adds provided content as a comment to the specified tp card by id, e.g. 145789`,
+    title: 'Adds provided content to a TP card as a comment',
+    description: `Adds provided content as a comment to the specified tp card by id, e.g. 145789. Works for any card type (user story, bug, feature, epic, request). The comment is posted as the owner of the access token (or TP_OWNER_ID when set)`,
     inputSchema: {
       id: z.string()
         .min(5)
         .max(9)
-        .describe('TP card id, usually user story or bug ID (e.g. 145789)'),
+        .describe('TP card id of a user story, bug, feature, request, etc. (e.g. 145789)'),
       comment: z.string()
         .describe('Comment content to add'),
+      isPrivate: z.boolean()
+        .optional()
+        .describe('Set true to create a private comment, false for a public one. Omit to keep the Targetprocess default'),
     },
   },
-  async ({ id, comment }) => handleAddComment(tp, id, comment)
+  async ({ id, comment, isPrivate }) => handleAddComment(tp, id, comment, isPrivate)
 )
 
 server.registerTool(

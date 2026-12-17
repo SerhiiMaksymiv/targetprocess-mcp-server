@@ -76,7 +76,7 @@ Cards — Read
 - `search_tp_cards` — Search TP cards by keyword or phrase in description (keyword, optional entityType: UserStories | Bugs, default: UserStories)
 
 Cards — Write
-- `add_comment` — Post a comment to any card (id, comment)
+- `add_comment` — Post a comment to any card, including Requests (id, comment, optional isPrivate; the owner defaults to the token user when `TP_OWNER_ID` is not set)
 - `add_comment_with_user` — Post a comment to any card and mention a specific user (id, comment, user object from `get_users`)
 - `add_attachment` — Upload a file (e.g. a screenshot or mockup) as an attachment on any card (cardId, and either filePath or fileContent + fileName)
   > `filePath` is read from this MCP server's own filesystem, not the calling assistant's — for an image attached directly in chat, pass `fileContent` (base64) + `fileName` instead
@@ -309,6 +309,7 @@ npx vitest            # watch mode
 | `release_tools.test.ts` | `get_release_user_stories`, `get_release_bugs`, `get_release_features`, `get_release_open_bugs`, `get_release_open_user_stories` |
 | `user_team_tools.test.ts` | `get_users`, `get_teams`, `get_teams_and_team_assignments` |
 | `comment_tools.test.ts` | `add_comment`, `get_user_story_comments`, `get_bug_comments` |
+| `add_comment_payload.test.ts` | `add_comment` payload (optional owner, optional `isPrivate`) |
 | `creation_tools.test.ts` | `create_bug`, `create_user_story`, `create_feature`, `create_task`, `update_task`, `update_bug`, `update_user_story_state` |
 | `my_work_tools.test.ts` | `get_in_progress_tasks_and_bugs`, `list_my_user_stories`, `list_my_bugs`, `log_time`, `get_my_time_logs` |
 | `entity_tools.test.ts` | `get_feature_user_stories`, `get_user_story_bugs`, `get_card_current_status` |
