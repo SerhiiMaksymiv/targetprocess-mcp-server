@@ -160,6 +160,13 @@ export interface TpRequest {
   Requesters?: { Items: { FirstName: string | null, LastName: string | null, Email: string | null }[] }
 }
 
+// Which process (workflow set) applies. Every project uses one process; give any one of these.
+export interface ProcessSelector {
+  processId?: string
+  projectId?: string
+  cardId?: string
+}
+
 export interface Release {
   ResourceType: string
   Id: number

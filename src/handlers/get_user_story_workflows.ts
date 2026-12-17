@@ -1,8 +1,8 @@
 import type { TpClient } from '../tp.js'
 import type * as TP from '../types.js'
 
-export async function handleGetUserStoryWorkflows(tp: TpClient) {
-  const response = await tp.getUserStoryWorkflowsWithSubStates<TP.TpResponseV2<TP.WorkflowV2WithSubStates>>()
+export async function handleGetUserStoryWorkflows(tp: TpClient, selector?: TP.ProcessSelector) {
+  const response = await tp.getUserStoryWorkflowsWithSubStates<TP.TpResponseV2<TP.WorkflowV2WithSubStates>>(selector)
 
   if (response instanceof Error) {
     return {

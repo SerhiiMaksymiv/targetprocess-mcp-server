@@ -57,7 +57,7 @@ Tasks
 - `get_in_progress_tasks_and_bugs` — Get all Tasks and Bugs currently in "In Progress" state assigned to a given user (userId)
 - `create_task` — Create a new task linked to a user story (title, userStoryId, optional description)
 - `update_task` — Update an existing task (id, optional title, optional description, optional userStoryId, optional entityStateId, optional tags)
-  > Resolve state name → ID via `get_task_workflows` before passing `entityStateId`
+  > Resolve state name → ID via `get_task_workflows` (pass `cardId` or `projectId`, states differ per project) before passing `entityStateId`
 - `delete_task` — Delete (remove) a task by its ID (id)
 - `list_my_user_stories` — List User Stories assigned to the current user, optionally filtered by state (optional state, optional take, optional skip)
 - `list_my_bugs` — List Bugs assigned to the current user, optionally filtered by state (optional state, optional take, optional skip)
@@ -80,9 +80,9 @@ Cards — Write
   > `filePath` is read from this MCP server's own filesystem, not the calling assistant's — for an image attached directly in chat, pass `fileContent` (base64) + `fileName` instead
   > Targetprocess's upload endpoint re-sniffs the file's Content-Type from its bytes and ignores what's declared on upload. WebP files use the same RIFF container as WAV audio, so TP misidentifies them as `audio/x-wav` — convert WebP screenshots to PNG/JPEG before uploading if they need to display correctly as an attachment
 - `update_bug` — Update an existing bug (id, optional title, optional bugContent, optional origin, optional projectId, optional teamId, optional entityStateId)
-  > Resolve state name → ID via `get_bug_workflows` before passing `entityStateId`
+  > Resolve state name → ID via `get_bug_workflows` (pass `cardId` or `projectId`, states differ per project) before passing `entityStateId`
 - `update_user_story` — Update an existing user story (id, optional title, optional description, optional projectId, optional teamId, optional entityStateId)
-  > Resolve state name → ID via `get_user_story_workflows` before passing `entityStateId`
+  > Resolve state name → ID via `get_user_story_workflows` (pass `cardId` or `projectId`, states differ per project) before passing `entityStateId`
 - `create_card_relation` — Create a relation between two cards (masterId, slaveId, optional relationType name, default: "Depends on")
   > The Slave depends on the Master — the Master must be done first
   > `relationType` is matched by name against this instance's types; resolve exact names via `get_relation_types` (it's resolved to an ID before the API call, since TP rejects relation types passed by name)
@@ -90,7 +90,7 @@ Cards — Write
   > Get the `relationId` from `get_card_relations` first — it's the relation's own ID, not a card ID
 - `update_user_story_state` — Update the sub-state (team assignment entity state) for a user story (id, optional entityStateId, optional teamId, optional teamAssignmentId)
   > 1. Call `get_user_story_content` first to find the assigned team and `teamAssignmentId`
-  > 2. Call `get_user_story_workflows` to resolve the target state name → `entityStateId`
+  > 2. Call `get_user_story_workflows` with the story's `cardId` to resolve the target state name → `entityStateId`
 - `set_business_value` — Set the Business Value (Priority) on a User Story, Feature, or Epic (id, entityType: UserStories | Features | Epics, priorityId)
   > Resolve `priorityId` via `get_priorities` first — do not guess priority IDs
 - `get_priorities` — List the Priority options available in this instance, used to resolve a priority name (e.g. "Must Have") to its ID (no params)
@@ -138,9 +138,9 @@ Test Case Workflows
 Processes & Workflows
 - `get_processes` — Get all Targetprocess processes (no params needed)
 - `get_process_workflows` — Get workflows for a specific process (processId)
-- `get_bug_workflows` — Get all bug entity states/workflows for the configured process (no params needed)
-- `get_task_workflows` — Get all task entity states/workflows for the configured process (no params needed)
-- `get_user_story_workflows` — Get all user story entity states/workflows for the configured process (no params needed)
+- `get_bug_workflows` — Get the bug entity states of one process (cardId, or projectId, or processId; falls back to `TP_PROCESS_ID` when set). States differ per project, so prefer `cardId`
+- `get_task_workflows` — Get the task entity states of one process (cardId, or projectId, or processId; falls back to `TP_PROCESS_ID` when set). States differ per project, so prefer `cardId`
+- `get_user_story_workflows` — Get the user story entity states of one process (cardId, or projectId, or processId; falls back to `TP_PROCESS_ID` when set). States differ per project, so prefer `cardId`
 
 Projects
 - `get_projects` — Get all Targetprocess projects (no params needed)
@@ -318,4 +318,5 @@ npx vitest            # watch mode
 | `epic_tools.test.ts` | `create_epic`, `get_epic_content`, `update_epic`, `get_epic_features` |
 | `test_plan_tools.test.ts` | `get_test_plan_by_id`, `get_test_plan_test_cases_by_id`, `get_test_plan_test_cases_with_steps_by_id` |
 | `test_case_tools.test.ts` | `get_test_case_by_id`, `update_test_case_by_id`, `add_test_case_step_by_id`, `update_test_case_step_by_id`, `delete_test_case_step_by_id` |
+| `process_resolution.test.ts` | process lookup for the workflow tools (`cardId` / `projectId` / `processId` / `TP_PROCESS_ID`) |
 | `workflow_tools.test.ts` | `get_processes`, `get_process_workflows`, `get_bug_workflows`, `get_task_workflows`, `get_user_story_workflows`, `get_relation_types`, `get_version` |

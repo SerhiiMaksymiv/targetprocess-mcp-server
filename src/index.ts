@@ -1869,29 +1869,52 @@ server.registerTool(
   async () => handleGetProcesses(tp)
 )
 
+// States belong to a process and every project uses one process, so the state ids differ per project.
+// Give the item (cardId) or its project (projectId) to get the states that apply there; processId or TP_PROCESS_ID also work.
+const processSelectorSchema = {
+  cardId: z.string()
+    .trim()
+    .regex(/^[1-9]\d*$/, 'Card ID must be a positive integer')
+    .optional()
+    .describe('ID of the card (user story, bug, task, ...) whose states you need. Its project decides the process. Preferred when you are about to change that card'),
+  projectId: z.string()
+    .trim()
+    .regex(/^[1-9]\d*$/, 'Project ID must be a positive integer')
+    .optional()
+    .describe('Project ID; its process decides the states (use when creating a card in that project)'),
+  processId: z.string()
+    .trim()
+    .regex(/^[1-9]\d*$/, 'Process ID must be a positive integer')
+    .optional()
+    .describe('Process ID (see get_processes). Overrides cardId and projectId. If none of the three is given, TP_PROCESS_ID is used when set'),
+}
+
 server.registerTool(
   'get_bug_workflows',
   {
     title: 'Get bug workflows',
-    description: 'Get all Targetprocess bug workflows',
+    description: 'Get the Targetprocess bug workflow (states and ids) of one process. Pass cardId, projectId or processId; states differ per process',
+    inputSchema: processSelectorSchema,
   },
-  async () => handleGetBugWorkflows(tp))
+  async ({ cardId, projectId, processId }) => handleGetBugWorkflows(tp, { cardId, projectId, processId }))
 
 server.registerTool(
   'get_task_workflows',
   {
     title: 'Get task workflows',
-    description: 'Get all Targetprocess task workflows',
+    description: 'Get the Targetprocess task workflow (states and ids) of one process. Pass cardId, projectId or processId; states differ per process',
+    inputSchema: processSelectorSchema,
   },
-  async () => handleGetTaskWorkflows(tp))
+  async ({ cardId, projectId, processId }) => handleGetTaskWorkflows(tp, { cardId, projectId, processId }))
 
 server.registerTool(
   'get_user_story_workflows',
   {
     title: 'Get User Story workflows',
-    description: 'Get all Targetprocess user story workflows, with sub-states',
+    description: 'Get the Targetprocess user story workflow (states with sub-states, and ids) of one process. Pass cardId, projectId or processId; states differ per process',
+    inputSchema: processSelectorSchema,
   },
-  async () => handleGetUserStoryWorkflows(tp)
+  async ({ cardId, projectId, processId }) => handleGetUserStoryWorkflows(tp, { cardId, projectId, processId })
 )
 
 server.registerTool(
