@@ -17,6 +17,9 @@ import { handleGetBugContent } from "./handlers/get_bug_content.js";
 import { handleGetLoggedInUser } from "./handlers/get_logged_in_user.js";
 import { handleGetUserStoryContent } from "./handlers/get_user_story_content.js";
 import { handleGetCommitMessage } from "./handlers/get_commit_message.js";
+import { handleGetRequests } from "./handlers/get_requests.js";
+import { handleGetRequestContent } from "./handlers/get_request_content.js";
+import { handleGetRequestComments } from "./handlers/get_request_comments.js";
 import { handleGetReleaseUserStories } from "./handlers/get_release_user_stories.js";
 import { handleGetReleaseBugs } from "./handlers/get_release_bugs.js";
 import { handleGetReleaseFeatures } from "./handlers/get_release_features.js";
@@ -120,6 +123,82 @@ server.registerTool(
     description: 'Get current releases',
   },
   async () => handleGetCurrentReleases(tp)
+);
+
+server.registerTool(
+  'get_requests',
+  {
+    title: 'Get TP requests',
+    description: 'List Targetprocess Requests, newest first. Optionally filter by exact title (name), by state (e.g. New, Closed) and/or by creation date (createdFrom, inclusive, YYYY-MM-DD). Read-only.',
+    inputSchema: {
+      name: z.string()
+        .min(1)
+        .max(250)
+        .optional()
+        .describe('Exact Request title, e.g. "Example request title". Omit to match any title'),
+      createdFrom: z.string()
+        .regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD')
+        .optional()
+        .describe('Only Requests created on or after this date (YYYY-MM-DD, inclusive). Omit for no date limit'),
+      state: z.string()
+        .min(1)
+        .max(100)
+        .optional()
+        .describe('Exact state name, e.g. "New" or "Closed". State names depend on the process; omit to match any state'),
+      withDescription: z.boolean()
+        .optional()
+        .default(false)
+        .describe('Include each Request description (can be long)'),
+      maxResults: z.number()
+        .int()
+        .min(1)
+        .max(1000)
+        .optional()
+        .default(200)
+        .describe('Maximum number of Requests to return (default 200)'),
+    },
+    annotations: { readOnlyHint: true },
+  },
+  async ({ name, createdFrom, state, withDescription, maxResults }) =>
+    handleGetRequests(tp, { name, createdFrom, state, withDescription, maxResults })
+);
+
+server.registerTool(
+  'get_request_content',
+  {
+    title: 'Get TP request content',
+    description: 'Get a Targetprocess Request by id, e.g. 12345: title, description (Markdown), state, project, creation date and requesters. Read-only.',
+    inputSchema: {
+      id: z.string()
+        .min(5)
+        .max(9)
+        .describe('Request ID (e.g. 12345)')
+    },
+    annotations: { readOnlyHint: true },
+  },
+  async ({ id }) => handleGetRequestContent(tp, id)
+);
+
+server.registerTool(
+  'get_request_comments',
+  {
+    title: 'Get TP request comments',
+    description: 'Get the comments of a Targetprocess Request by id (description as Markdown, author, date, isPrivate). Read-only.',
+    inputSchema: {
+      id: z.string()
+        .min(5)
+        .max(9)
+        .describe('Request ID (e.g. 12345)'),
+      results: z.number()
+        .int()
+        .min(1)
+        .max(100)
+        .optional()
+        .describe('Maximum number of comments to return (default 25)'),
+    },
+    annotations: { readOnlyHint: true },
+  },
+  async ({ id, results }) => handleGetRequestComments(tp, id, results)
 );
 
 server.registerTool(
@@ -233,7 +312,7 @@ server.registerTool(
 
 server.registerTool('search_tp_cards', {
   title: 'Search TP cards by keyword or phrase in name or description',
-  description: `Searches TP cards (UserStories, Bugs, Features, Epics or Generals) by keyword or phrase or partial keyphrase in Card Name or Description e.g. "Text Element", "Font field"
+  description: `Searches TP cards (UserStories, Bugs, Features, Epics, Requests or Generals) by keyword or phrase or partial keyphrase in Card Name or Description e.g. "Text Element", "Font field"
     NOTE: after results are returned, try analyze and filter results by most relevant to what user is looking for in the description text
     FALLBACK: if no results are found, try spliting phrase by spaces and searching for each word and with "Generals" entity type (searches all card types)`,
   inputSchema: {
@@ -242,7 +321,7 @@ server.registerTool('search_tp_cards', {
     entityType: z.enum(SEARCH_ENTITY_TYPES)
       .default("UserStories")
       .optional()
-      .describe('Type of TP entity to search — UserStories, Bugs, Features, Epics or Generals (all card types). Default: UserStories'),
+      .describe('Type of TP entity to search — UserStories, Bugs, Features, Epics, Requests or Generals (all card types). Default: UserStories'),
   },
 },
   async ({ keyword, entityType = "UserStories" }) => {
@@ -1819,16 +1898,16 @@ server.registerTool(
   'get_card_current_status',
   {
     title: 'Get card status',
-    description: 'Get the EntityState, TeamState, and assigned teams for a TP card (UserStory, Bug, or Feature) by ID',
+    description: 'Get the EntityState, TeamState, and assigned teams for a TP card (UserStory, Bug, Feature or Request) by ID. Requests have no team data',
     inputSchema: {
       id: z.string()
         .min(5)
         .max(9)
         .describe('TP card ID (e.g. 146055)'),
-      resourceType: z.enum(['UserStory', 'Bug', 'Feature'])
+      resourceType: z.enum(['UserStory', 'Bug', 'Feature', 'Request'])
         .default('UserStory')
         .optional()
-        .describe('Type of the TP card — UserStory, Bug, or Feature (default: UserStory)'),
+        .describe('Type of the TP card — UserStory, Bug, Feature or Request (default: UserStory)'),
     },
   },
   async ({ id, resourceType = 'UserStory' }) => handleGetCardCurrentStatus(tp, id, resourceType)

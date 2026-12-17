@@ -150,6 +150,16 @@ export interface LastCommentedUser {
   FullName: string
 }
 
+export interface TpRequest {
+  Id: number
+  Name: string
+  Description?: string
+  CreateDate: string
+  EntityState?: { Name: string }
+  Project?: { Name: string }
+  Requesters?: { Items: { FirstName: string | null, LastName: string | null, Email: string | null }[] }
+}
+
 export interface Release {
   ResourceType: string
   Id: number

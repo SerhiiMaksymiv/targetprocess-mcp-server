@@ -4,7 +4,7 @@ import type * as TP from '../types.js'
 export async function handleGetCardCurrentStatus(
   tp: TpClient,
   id: string,
-  resourceType: 'UserStory' | 'Bug' | 'Feature' = 'UserStory',
+  resourceType: 'UserStory' | 'Bug' | 'Feature' | 'Request' = 'UserStory',
 ) {
   const response = await tp.getCardStatus<TP.TpResponseV2<TP.CardStatus>>(id, resourceType)
 

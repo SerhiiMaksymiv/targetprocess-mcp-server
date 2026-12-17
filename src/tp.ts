@@ -13,10 +13,11 @@ import {
   LoggedUser,
   RoleAssignment,
   TestPlan,
-  TestCase
+  TestCase,
+  TpRequest
 } from "./types.js";
 
-export const SEARCH_ENTITY_TYPES = ["UserStories", "Bugs", "Features", "Epics", "Generals"] as const
+export const SEARCH_ENTITY_TYPES = ["UserStories", "Bugs", "Features", "Epics", "Requests", "Generals"] as const
 export type SearchEntityType = typeof SEARCH_ENTITY_TYPES[number]
 
 // Escape a value for a single-quoted string literal in a TP v1 `where` clause.
@@ -738,6 +739,69 @@ export class TpClient {
     }) as T
   }
 
+  // Lists Requests (newest first), optionally restricted to an exact title and/or a creation date.
+  // Pages through the results (TP returns at most 100 per call) up to maxResults.
+  async getRequests({ name, createdFrom, state, withDescription = false, maxResults = 200 }: {
+    name?: string
+    createdFrom?: string
+    state?: string
+    withDescription?: boolean
+    maxResults?: number
+  }): Promise<TpRequest[] | Error> {
+    const whereParts: string[] = []
+    if (createdFrom) whereParts.push(`CreateDate gte '${escapeWhereValue(createdFrom)}'`)
+    if (name) whereParts.push(`Name eq '${escapeWhereValue(name)}'`)
+    if (state) whereParts.push(`EntityState.Name eq '${escapeWhereValue(state)}'`)
+
+    const include = withDescription
+      ? "[Id,Name,Description,CreateDate,EntityState[Name],Project[Name]]"
+      : "[Id,Name,CreateDate,EntityState[Name],Project[Name]]"
+    const pageSize = 100
+    const items: TpRequest[] = []
+
+    for (let skip = 0; skip < maxResults; skip += pageSize) {
+      const param: { [key: string]: string | number } = {
+        "format": "json",
+        "include": include,
+        "orderByDesc": "CreateDate",
+        "take": Math.min(pageSize, maxResults - skip),
+        "skip": skip,
+      }
+      if (whereParts.length > 0) param["where"] = whereParts.join(" and ")
+
+      const page = await this.get<TpResponse<TpRequest>>({ pathParam: ["Requests"], param })
+      if (page === null) return new Error("No response from Targetprocess")
+      if (page instanceof Error) return page
+
+      const batch = page.Items ?? []
+      items.push(...batch)
+      if (batch.length < pageSize) break
+    }
+
+    return items
+  }
+
+  async getRequest<T>(requestId: string): Promise<T> {
+    return this.get<T>({
+      pathParam: ["Requests", requestId],
+      param: {
+        "format": "json",
+        "include": "[Id,Name,Description,CreateDate,EntityState[Name],Project[Name],Requesters[FirstName,LastName,Email]]",
+      }
+    }) as T
+  }
+
+  async getRequestComments<T>(requestId: string, results: number = 25): Promise<T> {
+    return this.get<T>({
+      pathParam: ["Requests", requestId, "Comments"],
+      param: {
+        "format": "json",
+        "take": results,
+        "include": "[Id,Description,CreateDate,IsPrivate,Owner[FullName,Login]]",
+      }
+    }) as T
+  }
+
   async getReleaseUserStories<T>({ name, results = 100, withDescription = false }: { name: string, results?: number, withDescription?: boolean }): Promise<T> {
     const includeFilter = withDescription ? "[Name, Description, Id]" : "[Name, Id]"
     return this.get<T>({
@@ -1128,12 +1192,16 @@ export class TpClient {
     }) as T
   }
 
-  async getCardStatus<T>(cardId: string, resourceType: 'UserStory' | 'Bug' | 'Feature' = 'UserStory'): Promise<T> {
-    const pathMap = { UserStory: 'userStory', Bug: 'bug', Feature: 'feature' }
+  async getCardStatus<T>(cardId: string, resourceType: 'UserStory' | 'Bug' | 'Feature' | 'Request' = 'UserStory'): Promise<T> {
+    const pathMap = { UserStory: 'userStory', Bug: 'bug', Feature: 'feature', Request: 'request' }
+    // Requests have no team assignments, so only project and entity state are selected for them.
+    const select = resourceType === 'Request'
+      ? `{Project:{Project.Id},EntityState:{EntityState.Id,EntityState.Name,EntityState.NextStates,EntityState.Workflow.Id as WorkflowId}}`
+      : `{Project:{Project.Id},EntityState:{EntityState.Id,EntityState.Name,EntityState.NextStates,EntityState.Workflow.Id as WorkflowId},TeamState:{ResponsibleTeam.Id,Team:{ResponsibleTeam.Team.Id,ResponsibleTeam.Team.Name},EntityState:{ResponsibleTeam.EntityState.Id,ResponsibleTeam.EntityState.Name,ResponsibleTeam.EntityState.Workflow.Id as WorkflowId}},AssignedTeams.Select({TeamAssignmentId:Id,Id:Team.Id,Name:Team.Name}) as Teams}`
     return this.get<T>({
       pathParam: [pathMap[resourceType]],
       param: {
-        "select": `{Project:{Project.Id},EntityState:{EntityState.Id,EntityState.Name,EntityState.NextStates,EntityState.Workflow.Id as WorkflowId},TeamState:{ResponsibleTeam.Id,Team:{ResponsibleTeam.Team.Id,ResponsibleTeam.Team.Name},EntityState:{ResponsibleTeam.EntityState.Id,ResponsibleTeam.EntityState.Name,ResponsibleTeam.EntityState.Workflow.Id as WorkflowId}},AssignedTeams.Select({TeamAssignmentId:Id,Id:Team.Id,Name:Team.Name}) as Teams}`,
+        "select": select,
         "where": `(id=${cardId})`,
         "take": "1",
       },

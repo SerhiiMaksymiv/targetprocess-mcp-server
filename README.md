@@ -34,6 +34,9 @@ It acts as a **bridge between LLM agents and the Targetprocess API**, providing:
 ## Available tools:
 Releases
 - `get_current_releases` — List all current releases (no params needed)
+- `get_requests` — List Requests, newest first (optional name = exact title, optional state = state name such as New or Closed, optional createdFrom = YYYY-MM-DD inclusive, optional withDescription, optional maxResults, default 200). Read-only
+- `get_request_content` — Get one Request by id: title, description (Markdown), state, project, creation date, requesters. Read-only
+- `get_request_comments` — Get the comments of a Request (id, optional results). Read-only
 - `get_release_bugs` — Get bugs for a release (name, optional results)
 - `get_release_features` — Get features for a release (name, optional results)
 - `get_release_user_stories` — Get user stories for a release (name, optional results)
@@ -195,7 +198,7 @@ Developer Tools
    | Prompt | What to enter |
    |---|---|
    | Targetprocess API Token | The token from step 1 (input is masked) |
-   | Targetprocess Base URL | Your API endpoint, e.g. `https://yourcompany.tpondemand.com/api/v1` |
+   | Targetprocess Base URL | Your Targetprocess instance root, e.g. `https://yourcompany.tpondemand.com` (without a trailing slash and without `/api/v1`; the server adds `/api/v1` itself) |
    | Targetprocess Owner ID | Your user ID — leave the default flow, install first and run the `get_logged_in_user` tool to look it up if you don't know it yet |
    | Targetprocess Project ID *(optional)* | Look up via the `get_projects` tool — press Enter to skip |
    | Targetprocess Team ID *(optional)* | Look up via the `get_teams` tool — press Enter to skip |
@@ -228,7 +231,7 @@ Developer Tools
       ],
       "env": {
         "TP_TOKEN": "<your-tp-token>" // Settings -> Authentication and Security -> New Access Token,
-        "TP_BASE_URL": "<tp-api-endpoint>",
+        "TP_BASE_URL": "<tp-instance-root-url>",
         "TP_OWNER_ID": "<tp-owner-id>", // your user id
         "TP_PROJECT_ID": "<tp-project-id>"
         "TP_TEAM_ID": "<tp-team-id>"
@@ -252,7 +255,7 @@ Developer Tools
       ],
       "env": {
         "TP_TOKEN": "<your-tp-token>" // Settings -> Authentication and Security -> New Access Token,
-        "TP_BASE_URL": "<tp-api-endpoint>", // required
+        "TP_BASE_URL": "<tp-instance-root-url>", // required
         "TP_OWNER_ID": "<tp-owner-id>", // required, your user id
         "TP_PROJECT_ID": "<tp-project-id>", // optional see available tools 
         "TP_TEAM_ID": "<tp-team-id>" // optional see available tools
@@ -266,7 +269,7 @@ Developer Tools
 ### Claude Code
 ```bash
 claude mcp add targetprocess -s user \
-  -e TP_TOKEN=<your-tp-token> -e TP_BASE_URL=<tp-api-endpoint> -- npx -y targetprocess-mcp-server
+  -e TP_TOKEN=<your-tp-token> -e TP_BASE_URL=<tp-instance-root-url> -- npx -y targetprocess-mcp-server
 ```
 
 ## Local Development
@@ -309,6 +312,8 @@ npx vitest            # watch mode
 | `entity_tools.test.ts` | `get_feature_user_stories`, `get_user_story_bugs`, `get_card_current_status` |
 | `relation_tools.test.ts` | `get_card_relations`, `create_card_relation`, `delete_card_relation` |
 | `delete_card.test.ts` | `delete_card` |
+| `get_requests.test.ts` | `get_requests` |
+| `request_tools.test.ts` | `get_request_content`, `get_request_comments`, Request support in `search_tp_cards` and `get_card_current_status` |
 | `delete_task.test.ts` | `delete_task` |
 | `epic_tools.test.ts` | `create_epic`, `get_epic_content`, `update_epic`, `get_epic_features` |
 | `test_plan_tools.test.ts` | `get_test_plan_by_id`, `get_test_plan_test_cases_by_id`, `get_test_plan_test_cases_with_steps_by_id` |
