@@ -1,11 +1,15 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { handleAddComment } from '../src/handlers/add_comment.js'
+import { handleUpdateComment } from '../src/handlers/update_comment.js'
+import { handleDeleteComment } from '../src/handlers/delete_comment.js'
 import { handleGetUserStoryComments } from '../src/handlers/get_user_story_comments.js'
 import { handleGetBugComments } from '../src/handlers/get_bug_comments.js'
 import type { TpClient } from '../src/tp.js'
 
 const mockTp = {
   addComment: vi.fn(),
+  updateComment: vi.fn(),
+  deleteComment: vi.fn(),
   getUserStoryComments: vi.fn(),
   getBugComments: vi.fn(),
   fetchImageAsBase64: vi.fn(),
@@ -155,5 +159,59 @@ describe('handleGetBugComments', () => {
 
     expect(parsed[0].imagesFound).toBe(1)
     expect(result.content[1]).toEqual({ type: 'image', data: 'base64data', mimeType: 'image/png' })
+  })
+})
+
+describe('handleUpdateComment', () => {
+  it('sends only the given fields and returns the updated comment', async () => {
+    vi.mocked(mockTp.updateComment).mockResolvedValue({
+      ok: true,
+      data: { Id: 42, Description: 'Edited', IsPrivate: true, General: { Id: 145789 } },
+    } as any)
+
+    const result = await handleUpdateComment(mockTp, { id: '42', comment: 'Edited', isPrivate: true })
+    const parsed = JSON.parse(result.content[0].text)
+
+    expect(mockTp.updateComment).toHaveBeenCalledWith({ id: '42', comment: 'Edited', isPrivate: true })
+    expect(parsed).toEqual({ id: 42, cardId: 145789, description: 'Edited', isPrivate: true })
+  })
+
+  it('refuses when there is nothing to update', async () => {
+    const result = await handleUpdateComment(mockTp, { id: '42' })
+
+    expect(result.isError).toBe(true)
+    expect(result.content[0].text).toContain('Nothing to update')
+    expect(mockTp.updateComment).not.toHaveBeenCalled()
+  })
+
+  it('surfaces the Targetprocess error', async () => {
+    vi.mocked(mockTp.updateComment).mockResolvedValue({
+      ok: false, status: 403, body: '{"Status":"Forbidden","Message":"Access denied"}',
+    } as any)
+
+    const result = await handleUpdateComment(mockTp, { id: '42', comment: 'x' })
+
+    expect(result.isError).toBe(true)
+    expect(result.content[0].text).toContain('HTTP 403: Access denied')
+  })
+})
+
+describe('handleDeleteComment', () => {
+  it('returns deleted: true on success', async () => {
+    vi.mocked(mockTp.deleteComment).mockResolvedValue({ ok: true, data: null } as any)
+
+    const result = await handleDeleteComment(mockTp, { id: '42' })
+
+    expect(mockTp.deleteComment).toHaveBeenCalledWith('42')
+    expect(JSON.parse(result.content[0].text)).toEqual({ deleted: true, id: 42 })
+  })
+
+  it('surfaces the Targetprocess error', async () => {
+    vi.mocked(mockTp.deleteComment).mockResolvedValue({ ok: false, status: 404, body: 'Not found' } as any)
+
+    const result = await handleDeleteComment(mockTp, { id: '42' })
+
+    expect(result.isError).toBe(true)
+    expect(result.content[0].text).toContain('HTTP 404: Not found')
   })
 })
