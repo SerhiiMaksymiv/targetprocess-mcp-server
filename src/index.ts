@@ -31,6 +31,8 @@ import { handleGetUsers } from "./handlers/get_users.js";
 import { handleGetTeams, handleGetTeamsAndTeamAssignments } from "./handlers/get_teams.js";
 import { handleGetTeamIterations } from "./handlers/get_team_iterations.js";
 import { handleAddComment } from "./handlers/add_comment.js";
+import { handleUpdateComment } from "./handlers/update_comment.js";
+import { handleDeleteComment } from "./handlers/delete_comment.js";
 import { handleAddAttachment } from "./handlers/add_attachment.js";
 import { handleGetUserStoryComments } from "./handlers/get_user_story_comments.js";
 import { handleGetBugComments } from "./handlers/get_bug_comments.js";
@@ -549,6 +551,42 @@ server.registerTool(
     },
   },
   async ({ id, comment, isPrivate }) => handleAddComment(tp, id, comment, isPrivate)
+)
+
+server.registerTool(
+  'update_comment',
+  {
+    title: 'Edit a comment',
+    description: 'Edit an existing Targetprocess comment by its comment ID (not the card ID): replace its text, change whether it is private, or both. Comment IDs are returned by add_comment and the get_*_comments tools. Targetprocess may refuse to edit a comment owned by another user.',
+    inputSchema: {
+      id: z.string()
+        .min(1)
+        .max(9)
+        .describe('The comment ID to edit (e.g. 1234), as returned by add_comment or get_*_comments'),
+      comment: z.string()
+        .optional()
+        .describe('New comment content; replaces the whole text. Omit to keep the current text'),
+      isPrivate: z.boolean()
+        .optional()
+        .describe('Set true to make the comment private, false to make it public. Omit to keep the current visibility'),
+    },
+  },
+  async ({ id, comment, isPrivate }) => handleUpdateComment(tp, { id, comment, isPrivate })
+)
+
+server.registerTool(
+  'delete_comment',
+  {
+    title: 'Delete a comment',
+    description: 'Delete a Targetprocess comment by its comment ID (not the card ID). Comment IDs are returned by add_comment and the get_*_comments tools. Targetprocess may refuse to delete a comment owned by another user.',
+    inputSchema: {
+      id: z.string()
+        .min(1)
+        .max(9)
+        .describe('The comment ID to delete (e.g. 1234), as returned by add_comment or get_*_comments'),
+    },
+  },
+  async ({ id }) => handleDeleteComment(tp, { id })
 )
 
 server.registerTool(

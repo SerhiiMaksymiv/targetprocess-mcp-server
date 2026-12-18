@@ -659,6 +659,26 @@ export class TpClient {
     }, commentData) as T
   }
 
+  // Edits an existing comment. Only the fields given are sent, so omitting
+  // isPrivate keeps the comment's current visibility.
+  async updateComment<T>({ id, comment, isPrivate }: { id: string, comment?: string, isPrivate?: boolean }): Promise<TpResult<T>> {
+    const commentData: Record<string, any> = { id }
+    if (comment !== undefined) commentData["description"] = comment
+    if (isPrivate !== undefined) commentData["isPrivate"] = isPrivate
+
+    return this.postRaw<any, T>({
+      pathParam: ["comments"],
+      param: { "format": "json" },
+    }, commentData)
+  }
+
+  async deleteComment<T>(id: string): Promise<TpResult<T>> {
+    return this.del<T>({
+      pathParam: ["comments", id],
+      param: { "format": "json" },
+    })
+  }
+
   async addTestStep<T>(testCaseId: string, testStep: { description: string, result: string }): Promise<T> {
     const testStepData = {
       "Description": testStep.description,

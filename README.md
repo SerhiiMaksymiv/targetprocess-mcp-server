@@ -78,6 +78,8 @@ Cards — Read
 Cards — Write
 - `add_comment` — Post a comment to any card, including Requests (id, comment, optional isPrivate; the owner defaults to the token user when `TP_OWNER_ID` is not set)
 - `add_comment_with_user` — Post a comment to any card and mention a specific user (id, comment, user object from `get_users`)
+- `update_comment` — Edit an existing comment by its comment ID: replace its text and/or change whether it is private (id, optional comment, optional isPrivate)
+- `delete_comment` — Delete a comment by its comment ID (id)
 - `add_attachment` — Upload a file (e.g. a screenshot or mockup) as an attachment on any card (cardId, and either filePath or fileContent + fileName)
   > `filePath` is read from this MCP server's own filesystem, not the calling assistant's — for an image attached directly in chat, pass `fileContent` (base64) + `fileName` instead
   > Targetprocess's upload endpoint re-sniffs the file's Content-Type from its bytes and ignores what's declared on upload. WebP files use the same RIFF container as WAV audio, so TP misidentifies them as `audio/x-wav` — convert WebP screenshots to PNG/JPEG before uploading if they need to display correctly as an attachment
@@ -309,7 +311,7 @@ npx vitest            # watch mode
 | `get_user_by_id.test.ts` | `get_user_by_id` |
 | `release_tools.test.ts` | `get_release_user_stories`, `get_release_bugs`, `get_release_features`, `get_release_open_bugs`, `get_release_open_user_stories` |
 | `user_team_tools.test.ts` | `get_users`, `get_teams`, `get_teams_and_team_assignments` |
-| `comment_tools.test.ts` | `add_comment`, `get_user_story_comments`, `get_bug_comments` |
+| `comment_tools.test.ts` | `add_comment`, `update_comment`, `delete_comment`, `get_user_story_comments`, `get_bug_comments` |
 | `add_comment_payload.test.ts` | `add_comment` payload (optional owner, optional `isPrivate`) |
 | `creation_tools.test.ts` | `create_bug`, `create_user_story`, `create_feature`, `create_task`, `update_task`, `update_bug`, `update_user_story_state` |
 | `my_work_tools.test.ts` | `get_in_progress_tasks_and_bugs`, `list_my_user_stories`, `list_my_bugs`, `log_time`, `get_my_time_logs` |
