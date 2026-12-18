@@ -14,6 +14,8 @@ import {
   RoleAssignment,
   TestPlan,
   TestCase,
+  TestPlanRun,
+  TestCaseRun,
   TpRequest,
   ProcessSelector
 } from "./types.js";
@@ -1041,6 +1043,37 @@ export class TpClient {
       pathParam: ["testPlans", testPlanId, "testcases"],
       param: { "format": "json" },
     }) as T
+  }
+
+  // Runs of a test plan, newest first. Returns null when the request fails.
+  async getTestPlanRuns(testPlanId: string): Promise<TestPlanRun[] | null> {
+    return this.getAllOrNull<TestPlanRun>({
+      pathParam: ["testPlanRuns"],
+      param: {
+        "format": "json",
+        "where": `TestPlan.Id eq ${testPlanId}`,
+        "orderByDesc": "Id",
+      },
+    })
+  }
+
+  async getTestPlanRun<T>(testPlanRunId: string): Promise<T> {
+    return this.get<T>({
+      pathParam: ["testPlanRuns", testPlanRunId],
+      param: { "format": "json" },
+    }) as T
+  }
+
+  // Test case results of a run, including those in nested child runs
+  // (filtered on RootTestPlanRun). Returns null when the request fails.
+  async getTestCaseRuns(testPlanRunId: string): Promise<TestCaseRun[] | null> {
+    return this.getAllOrNull<TestCaseRun>({
+      pathParam: ["testCaseRuns"],
+      param: {
+        "format": "json",
+        "where": `RootTestPlanRun.Id eq ${testPlanRunId}`,
+      },
+    })
   }
 
   async getTestCaseSteps<T>(testCaseId: string): Promise<T> {

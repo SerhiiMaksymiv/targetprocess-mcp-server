@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { handleGetTestPlanById } from '../src/handlers/get_test_plan_by_id.js'
 import { handleGetTestPlanTestCasesById } from '../src/handlers/get_test_plan_test_cases_by_id.js'
 import { handleGetTestPlanTestCasesWithStepsById } from '../src/handlers/get_test_plan_test_cases_with_steps_by_id.js'
+import { handleGetTestRunResults } from '../src/handlers/get_test_run_results.js'
 import type { TpClient } from '../src/tp.js'
 
 const mockTp = {
@@ -161,5 +162,67 @@ describe('handleGetTestPlanTestCasesWithStepsById', () => {
 
     expect(parsed[0].imagesFound).toBe(2)
     expect(result.content).toHaveLength(3)
+  })
+})
+
+describe('handleGetTestRunResults', () => {
+  const runTp = {
+    getTestPlanRuns: vi.fn(),
+    getTestPlanRun: vi.fn(),
+    getTestCaseRuns: vi.fn(),
+  } as unknown as TpClient
+
+  const run = (over: any = {}) => ({
+    Id: 156155, Name: 'Run 2', EntityState: { Name: 'Open' },
+    StartDate: '/Date(1797517996000+0100)/', EndDate: null, Build: null,
+    IsLastStarted: true, PassedCount: 1, FailedCount: 1, BlockedCount: 0, OnHoldCount: 0, NotRunCount: 1,
+    TestPlan: { Id: 156126, Name: 'Plan' }, ...over,
+  })
+
+  const caseRuns = [
+    { Id: 1, Status: 'Passed', Executed: true, Comment: null, EndRunDate: '/Date(1797517998000+0100)/', TestCase: { Id: 10, Name: 'A' }, TestPlanRun: { Id: 156155 }, LastExecutor: { FullName: 'QA User' } },
+    { Id: 2, Status: 'Failed', Executed: true, Comment: '<p>Broken <b>here</b></p>', EndRunDate: null, StartRunDate: null, TestCase: { Id: 11, Name: 'B' }, TestPlanRun: { Id: 156155 }, LastExecutor: { FullName: 'QA User' } },
+    { Id: 3, Status: 'NotRun', Executed: false, Comment: null, TestCase: { Id: 12, Name: 'C' }, TestPlanRun: { Id: 156160 }, LastExecutor: null },
+  ]
+
+  it('uses the last started run and returns per-case results', async () => {
+    vi.mocked(runTp.getTestPlanRuns).mockResolvedValue([run({ Id: 156200, Name: 'Run 3', IsLastStarted: false }), run()] as any)
+    vi.mocked(runTp.getTestCaseRuns).mockResolvedValue(caseRuns as any)
+
+    const result = await handleGetTestRunResults(runTp, { id: '156126' })
+    const parsed = JSON.parse(result.content[0].text)
+
+    expect(runTp.getTestCaseRuns).toHaveBeenCalledWith('156155')
+    expect(parsed.run.id).toBe(156155)
+    expect(parsed.run.counts).toEqual({ passed: 1, failed: 1, blocked: 0, onHold: 0, notRun: 1 })
+    expect(parsed.statusCounts).toEqual({ Passed: 1, Failed: 1, NotRun: 1 })
+    expect(parsed.results[1]).toMatchObject({ testCaseId: 11, status: 'Failed', comment: 'Broken **here**', executedBy: 'QA User' })
+    expect(parsed.results[2]).toMatchObject({ status: 'NotRun', executedBy: null, testPlanRunId: 156160 })
+    expect(parsed.otherRuns.map((r: any) => r.id)).toEqual([156200])
+  })
+
+  it('says so when the plan has no runs', async () => {
+    vi.mocked(runTp.getTestPlanRuns).mockResolvedValue([])
+
+    const result = await handleGetTestRunResults(runTp, { id: '156126' })
+
+    expect(result.content[0].text).toContain('has no runs yet')
+    expect(runTp.getTestCaseRuns).not.toHaveBeenCalled()
+  })
+
+  it('uses the given runId and rejects a run from another plan', async () => {
+    vi.mocked(runTp.getTestPlanRun).mockResolvedValue(run({ TestPlan: { Id: 999999 } }) as any)
+
+    const result = await handleGetTestRunResults(runTp, { id: '156126', runId: '156155' })
+
+    expect(result.content[0].text).toContain('belongs to test plan 999999')
+  })
+
+  it('reports a failed runs request', async () => {
+    vi.mocked(runTp.getTestPlanRuns).mockResolvedValue(null)
+
+    const result = await handleGetTestRunResults(runTp, { id: '156126' })
+
+    expect(result.content[0].text).toContain('Failed to get test plan runs for test plan id: 156126')
   })
 })

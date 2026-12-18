@@ -610,6 +610,39 @@ export interface LinkedUserStory {
   Name: string
 }
 
+export interface TestPlanRun {
+  ResourceType: string
+  Id: number
+  Name: string
+  StartDate: string | null
+  EndDate: string | null
+  CreateDate: string
+  EntityState: { Id: number; Name: string } | null
+  NotRunCount: number
+  PassedCount: number
+  FailedCount: number
+  OnHoldCount: number
+  BlockedCount: number
+  IsLastStarted: boolean
+  Build: { Id: number; Name: string } | null
+  TestPlan: { Id: number; Name: string } | null
+  Owner?: { Id: number; FullName?: string } | null
+}
+
+export interface TestCaseRun {
+  ResourceType: string
+  Id: number
+  Executed: boolean
+  Passed: boolean | null
+  Status: string
+  Comment: string | null
+  StartRunDate: string | null
+  EndRunDate: string | null
+  TestCase: { Id: number; Name: string } | null
+  TestPlanRun: { Id: number; Name: string } | null
+  LastExecutor: { Id: number; FullName?: string } | null
+}
+
 export interface TestCase {
   ResourceType: string
   Id: number
