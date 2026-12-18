@@ -131,6 +131,7 @@ Test Case Workflows
 - `get_test_plan_by_id` — Get a test plan by ID, including name, plain-text description, state, project, and linked card (id)
 - `get_test_plan_test_cases_by_id` — Get test cases for a test plan by ID, including cases from nested child test plans/containers; returns id, name, plain-text description, and containing test plan metadata, no steps (id)
 - `get_test_plan_test_cases_with_steps_by_id` — Get test cases directly on a test plan by ID, each with its steps (id)
+- `get_test_run_results` — Get run results of a test plan: the run's passed/failed/blocked/on-hold/not-run totals and each test case's status, comment, executor and run date (nested runs included); defaults to the most recently started run and lists the plan's other runs (id, optional runId)
 - `get_test_case_by_id` — Get a single test case by ID, including plain-text description and its steps (id)
 - `update_test_case_by_id` — Update a test case's name and/or description (id, optional name, optional description)
 - `add_test_case_step_by_id` — Add a new step to a test case (testCaseId, description, result)
@@ -320,7 +321,7 @@ npx vitest            # watch mode
 | `request_write_tools.test.ts` | `create_request`, `update_request` |
 | `delete_task.test.ts` | `delete_task` |
 | `epic_tools.test.ts` | `create_epic`, `get_epic_content`, `update_epic`, `get_epic_features` |
-| `test_plan_tools.test.ts` | `get_test_plan_by_id`, `get_test_plan_test_cases_by_id`, `get_test_plan_test_cases_with_steps_by_id` |
+| `test_plan_tools.test.ts` | `get_test_plan_by_id`, `get_test_plan_test_cases_by_id`, `get_test_plan_test_cases_with_steps_by_id`, `get_test_run_results` |
 | `test_case_tools.test.ts` | `get_test_case_by_id`, `update_test_case_by_id`, `add_test_case_step_by_id`, `update_test_case_step_by_id`, `delete_test_case_step_by_id` |
 | `process_resolution.test.ts` | process lookup for the workflow tools (`cardId` / `projectId` / `processId` / `TP_PROCESS_ID`) |
 | `workflow_tools.test.ts` | `get_processes`, `get_process_workflows`, `get_bug_workflows`, `get_task_workflows`, `get_user_story_workflows`, `get_relation_types`, `get_version` |

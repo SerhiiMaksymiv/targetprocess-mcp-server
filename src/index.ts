@@ -66,6 +66,7 @@ import { handleDeleteCardRelation } from "./handlers/delete_card_relation.js";
 import { handleDeleteCard } from "./handlers/delete_card.js";
 import { handleGetTestPlanById } from "./handlers/get_test_plan_by_id.js";
 import { handleGetTestPlanTestCasesById } from "./handlers/get_test_plan_test_cases_by_id.js";
+import { handleGetTestRunResults } from "./handlers/get_test_run_results.js";
 import { handleGetTestPlanTestCasesWithStepsById } from "./handlers/get_test_plan_test_cases_with_steps_by_id.js";
 import { handleGetTestCaseById } from "./handlers/get_test_case_by_id.js";
 import { handleUpdateTestCaseById } from "./handlers/update_test_case_by_id.js";
@@ -2296,6 +2297,24 @@ server.registerTool(
         .describe('Test plan ID (e.g. 145789)'),
     },
   }, async ({ id }) => handleGetTestPlanTestCasesById(tp, id));
+
+server.registerTool(
+  'get_test_run_results',
+  {
+    title: 'Get test run results',
+    description: 'Get the run results of a Targetprocess Test Plan: the totals of a test plan run (passed, failed, blocked, on hold, not run) and the status, comment, executor and run date of every test case in it, nested child runs included. Uses the most recently started run unless runId is given, and lists the plan\'s other runs. Says so when the plan has never been run.',
+    inputSchema: {
+      id: z.string()
+        .min(5)
+        .max(9)
+        .describe('Test plan ID (e.g. 145789)'),
+      runId: z.string()
+        .min(1)
+        .max(9)
+        .optional()
+        .describe('Optional test plan run ID; defaults to the most recently started run of the plan'),
+    },
+  }, async ({ id, runId }) => handleGetTestRunResults(tp, { id, runId }));
 
 server.registerTool(
   'get_test_plan_test_cases_with_steps_by_id',
